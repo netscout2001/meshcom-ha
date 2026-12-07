@@ -17,6 +17,7 @@ from .aiomeshcom import (
     DeliveryStatusPacket,
     DestinationKind,
     Firmware,
+    MessageAcceptedPacket,
     Packet,
     PositionPacket,
     RemoteManagementPacket,
@@ -264,8 +265,10 @@ class MeshComNode:
             # Control traffic, not chat: only replies to own commands matter.
             if self.rm_listener is not None:
                 self.rm_listener(packet)
-        elif isinstance(packet, TimeBeaconPacket):
-            # Only proves that the node is alive.
+        elif isinstance(packet, (TimeBeaconPacket, MessageAcceptedPacket)):
+            # Only proves that the node is alive. The node also reports texts sent
+            # through its web page or app, on gateways sometimes foreign ones, so
+            # own message ids still come only from the echo of the text itself.
             pass
         # Signal of the last packet the node received over the air (message,
         # position or telemetry of another station). Own frames and packets

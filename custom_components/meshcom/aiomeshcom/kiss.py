@@ -77,6 +77,10 @@ class TxStatus:
     TX_OFF: Final = 0x03
     BAD_FRAME: Final = 0x04
     RATE_LIMIT: Final = 0x05
+    # Firmware 4.41a: KISS frames have the lowest priority and an airtime budget.
+    BUSY: Final = 0x06
+    BUDGET: Final = 0x07
+    RETRY_CAP: Final = 0x08
 
 
 @dataclass(frozen=True, slots=True)

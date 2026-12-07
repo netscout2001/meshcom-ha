@@ -46,6 +46,7 @@ _RISK: Final = {
     "setssid": UNREACHABLE,
     "setpwd": UNREACHABLE,
     "deepsleep": UNREACHABLE,
+    "lowbattsleep on": UNREACHABLE,
     "ota-update": UNREACHABLE,
     "update": UNREACHABLE,
     "autoupdate": UNREACHABLE,
@@ -95,6 +96,8 @@ _RISK: Final = {
     "softser rxpin": HARDWARE,
     "softser txpin": HARDWARE,
     "windpin": HARDWARE,
+    "beep pin": HARDWARE,
+    "beep led": HARDWARE,
     # Who may control the node.
     "kiss auth off": SECURITY,
     "remotemgmt": SECURITY,

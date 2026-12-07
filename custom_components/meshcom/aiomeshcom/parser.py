@@ -22,7 +22,7 @@ import re
 from collections.abc import Callable
 from typing import Any, Final, NoReturn
 
-from .callsign import BROADCAST, is_callsign, is_group, parse_path
+from .callsign import BROADCAST, is_callsign, is_destination, is_group, parse_path
 from .const import (
     FEET_TO_METERS,
     MAX_DATAGRAM_BYTES,
@@ -37,6 +37,7 @@ from .models import (
     DeliveryStatusPacket,
     DestinationKind,
     Firmware,
+    MessageAcceptedPacket,
     MessageId,
     Packet,
     Path,
@@ -387,11 +388,19 @@ def _parse_delivery_status(obj: dict[str, Any]) -> DeliveryStatusPacket:
     )
 
 
+def _parse_message_accepted(obj: dict[str, Any]) -> MessageAcceptedPacket:
+    destination = _opt_str(obj, "dst", max_len=9)
+    if destination is not None and not is_destination(destination):
+        _fail("field_dst")
+    return MessageAcceptedPacket(msg_id=_msg_id(obj), destination=destination)
+
+
 _PARSERS: Final[dict[str, Callable[[dict[str, Any]], Packet]]] = {
     "pos": _parse_position,
     "tele": _parse_telemetry,
     "msg": _parse_message,
     "ack": _parse_delivery_status,
+    "msgid": _parse_message_accepted,
 }
 
 

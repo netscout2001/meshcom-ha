@@ -18,6 +18,7 @@ from aiomeshcom import (
     DeliveryStatus,
     DeliveryStatusPacket,
     InvalidPacketError,
+    MessageAcceptedPacket,
     RemoteManagementPacket,
     TextMessagePacket,
     parse_datagram,
@@ -345,6 +346,32 @@ def test_delivery_status_minimal() -> None:
 )
 def test_delivery_status_rejected(changes: dict[str, Any], expected: str) -> None:
     data = encode({"type": "ack", "msg_id": "40000ED4", "status": 1, **changes})
+    assert reason(data) == expected
+
+
+def test_message_accepted() -> None:
+    """Firmware 4.41a answers an accepted text with its message id."""
+    packet = parse_datagram(
+        encode({"type": "msgid", "msg_id": "91A435F4", "dst": "QX1YZ-1", "ref": "b2"})
+    )
+    assert isinstance(packet, MessageAcceptedPacket)
+    assert packet.msg_id.value == 0x91A435F4
+    assert packet.destination == "QX1YZ-1"
+    minimal = parse_datagram(encode({"type": "msgid", "msg_id": "91A435F4"}))
+    assert isinstance(minimal, MessageAcceptedPacket)
+    assert minimal.destination is None
+
+
+@pytest.mark.parametrize(
+    ("changes", "expected"),
+    [
+        ({"msg_id": "XYZ"}, "field_msg_id"),
+        ({"dst": "<b>"}, "field_dst"),
+        ({"dst": "QX1YZ-1234"}, "field_dst"),
+    ],
+)
+def test_message_accepted_rejected(changes: dict[str, Any], expected: str) -> None:
+    data = encode({"type": "msgid", "msg_id": "91A435F4", **changes})
     assert reason(data) == expected
 
 

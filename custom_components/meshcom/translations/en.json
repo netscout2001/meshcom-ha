@@ -405,6 +405,9 @@
     "kiss_bad_call": {
       "message": "The node rejected the sender callsign."
     },
+    "kiss_retry_cap": {
+      "message": "The node already sent this message too often and refuses it for now."
+    },
     "rate_limited_node": {
       "message": "The node limits sending; try again in a moment."
     },

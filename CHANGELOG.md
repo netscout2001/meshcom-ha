@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.13.3
+
+Checked against MeshCom firmware 4.41a.
+
+### Fixed
+- KISS: firmware 4.41a refuses a text when the node is busy, its airtime budget is used up or the same text came too often. These refusals now show "The node limits sending" or "The node already sent this message too often" instead of a general send error
+
+### Changed
+- External UDP: the new `msgid` datagram of firmware 4.41a (the id of a text the node accepted) is accepted instead of being counted as an unknown packet in the diagnostics
+- Console tab: `--beep pin`, `--beep led` (pin assignment) and `--lowbattsleep on` (deep sleep at low battery) need a confirmation
+
 ## v0.13.2
 
 ### Changed

@@ -59,10 +59,13 @@ station.
 
 ## Supported devices
 
-- MeshCom nodes with firmware **4.40a** (tested). Firmware 4.34z to 4.40a
-  have the same web API; older firmware has no web API (UDP still works).
+- MeshCom nodes with firmware **4.40a** (tested) and **4.41a** (checked
+  against its source). Firmware 4.34z to 4.41a have the same web API; older
+  firmware has no web API (UDP still works).
 - **External UDP** works on every node with the "ext UDP" function.
-- **KISS over TCP** needs an ESP32-based node with firmware 4.40a.
+- **KISS over TCP** needs an ESP32-based node with firmware 4.40a or newer.
+  From 4.41a the node accepts a KISS text at most every 10 seconds and within
+  an airtime budget; a refused one shows "The node limits sending".
 - Several nodes at once, each as its own entry; UDP nodes share one port.
 
 ## Installation
@@ -346,7 +349,7 @@ the node's output, without USB or a separate script.
   - off the network or cut from Home Assistant: `--setssid`, `--setpwd`,
     `--wifi off`, `--wifiap on`, `--wifitxpower`, `--netmode`, `--setownip`,
     `--setowngw`, `--setownms`, `--setowndns`, `--extudp off`, `--extudpip`,
-    `--kiss off`, `--netconsole off`, `--deepsleep`, updates
+    `--kiss off`, `--netconsole off`, `--deepsleep`, `--lowbattsleep on`, updates
   - passwords and PINs: `--passwd`, `--webpwd`, `--btcode`, `--aprsis pass`
   - access: `--kiss auth off`, `--remotemgmt`, `--rmstrictsecurity`
   - identity and position: `--setcall`, `--setctry`, `--setudpcall`,
@@ -355,7 +358,7 @@ the node's output, without USB or a separate script.
     `--setboostedgain`
   - pins: `--gpio`, `--gpiocontrol`, `--setout`, `--setio`, `--relay`,
     `--button gpio`, `--onewire gpio`, `--analog gpio`, `--softser rxpin`/`txpin`,
-    `--windpin`
+    `--windpin`, `--beep pin`, `--beep led`
   - erase or bootloader: `--cleanflash`, `--spiffs reset`, `--flashpoke`, `--dfu`
 
   The node runs every `--` in a line as its own command, so the check looks
