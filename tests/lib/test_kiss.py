@@ -329,13 +329,16 @@ def test_tx_results() -> None:
         kiss_frame(PORT_TXRESULT, bytes([TxStatus.OK]) + (0x63CF32D4).to_bytes(4, "little"))
         + kiss_frame(PORT_TXRESULT, bytes([TxStatus.RATE_LIMIT]))
         + bytes([FEND, PORT_TXRESULT << 4, FEND])
+        # 4.41a: a refusal can carry the seconds to wait (little-endian).
+        + kiss_frame(PORT_TXRESULT, bytes([TxStatus.BUDGET, 0x2C, 0x01]))
     )
     assert results == [
         KissTxResult(TxStatus.OK, 0x63CF32D4),
         KissTxResult(TxStatus.RATE_LIMIT, None),
         KissTxResult(TxStatus.BAD_FRAME, None),
+        KissTxResult(TxStatus.BUDGET, None),
     ]
-    first, second, _ = results
+    first, second, _, _ = results
     assert isinstance(first, KissTxResult)
     assert first.ok
     assert isinstance(second, KissTxResult)

@@ -266,6 +266,11 @@ def test_clean_line() -> None:
         ("--gpiox", None),  # the node runs no command for it
         ("--info --gpio 5 on --setssid x", UNREACHABLE),  # the most severe wins
         ("--gpio 5 on --txsf 7", RADIO),
+        ("--beep pin 13", HARDWARE),
+        ("--beep led 4", HARDWARE),
+        ("--beep on", None),
+        ("--lowbattsleep on", UNREACHABLE),
+        ("--lowbattsleep off", None),
     ],
 )
 def test_command_risk(command: str, risk: str | None) -> None:

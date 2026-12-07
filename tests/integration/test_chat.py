@@ -920,3 +920,19 @@ async def test_stored_echoes_validated(
     assert messages[1].echoes == []
     assert messages[2].echoes == []  # only own messages have echoes
     assert len(messages[3].echoes) == 5
+
+
+async def test_message_accepted_datagram(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    """Firmware 4.41a reports the id of every accepted text: taken, not a chat message."""
+    hub = init_integration.runtime_data.hub
+    accepted = hub.accepted
+    chat = init_integration.runtime_data.chat
+    before = len(chat.messages)
+    inject(init_integration, b'{"type":"msgid","msg_id":"91A435F4","dst":"QX1YZ-1","ref":"b2"}')
+    await hass.async_block_till_done()
+    assert hub.accepted == accepted + 1
+    assert "unknown_type" not in hub.dropped
+    assert len(chat.messages) == before
+    assert init_integration.runtime_data.node.last_packet is not None

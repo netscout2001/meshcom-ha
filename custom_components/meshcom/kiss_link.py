@@ -51,6 +51,9 @@ _SEND_ERRORS = {
     TxStatus.TX_OFF: "kiss_tx_off",
     TxStatus.BAD_CALL: "kiss_bad_call",
     TxStatus.RATE_LIMIT: "rate_limited_node",
+    TxStatus.BUSY: "rate_limited_node",
+    TxStatus.BUDGET: "rate_limited_node",
+    TxStatus.RETRY_CAP: "kiss_retry_cap",
 }
 
 

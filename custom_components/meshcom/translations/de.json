@@ -405,6 +405,9 @@
     "kiss_bad_call": {
       "message": "Der Node hat das Absender-Rufzeichen abgelehnt."
     },
+    "kiss_retry_cap": {
+      "message": "Der Node hat diese Nachricht schon zu oft gesendet und lehnt sie vorerst ab."
+    },
     "rate_limited_node": {
       "message": "Der Node begrenzt das Senden; versuche es gleich noch einmal."
     },

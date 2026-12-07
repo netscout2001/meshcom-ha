@@ -244,6 +244,18 @@ class DeliveryStatusPacket:
     via: str | None
 
 
+@dataclass(frozen=True, slots=True)
+class MessageAcceptedPacket:
+    """The node took a text into its send queue (``type: msgid``, firmware 4.41a).
+
+    It answers a text sent over EXTUDP, and also reports texts sent through the
+    web page, the app or the console; on gateways sometimes foreign ones.
+    """
+
+    msg_id: MessageId
+    destination: str | None
+
+
 type Packet = (
     PositionPacket
     | TelemetryPacket
@@ -252,4 +264,5 @@ type Packet = (
     | RemoteManagementPacket
     | TimeBeaconPacket
     | DeliveryStatusPacket
+    | MessageAcceptedPacket
 )
