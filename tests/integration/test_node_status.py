@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import timedelta
 from typing import Any
 
@@ -148,6 +149,38 @@ async def test_radio_sensors(
     state = hass.states.get("sensor.meshcom_qx1yz_12_channel_use_rx")
     assert state is not None
     assert state.state == STATE_UNAVAILABLE
+
+
+async def test_tbeam_1w_power_sensors(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, web_client: FakeWebClient
+) -> None:
+    """Effective setting and estimated output appear once the info page shows them."""
+    web_client.info = INFO
+    await _setup(hass, mock_config_entry)
+    effective_id = "sensor.meshcom_qx1yz_12_effective_tx_power"
+    output_id = "sensor.meshcom_qx1yz_12_estimated_output_power"
+    assert hass.states.get(effective_id) is None  # other boards: no empty entities
+
+    web_client.info = replace(INFO, tx_power_dbm=22, tx_power_effective_dbm=16, tx_output_watts=0.8)
+    await mock_config_entry.runtime_data.web.async_refresh()
+    await hass.async_block_till_done()
+    effective = hass.states.get(effective_id)
+    output = hass.states.get(output_id)
+    assert effective is not None
+    assert output is not None
+    assert (effective.state, effective.attributes["unit_of_measurement"]) == ("16", "dBm")
+    assert (output.state, output.attributes["unit_of_measurement"]) == ("0.8", "W")
+
+    # A later refresh adds nothing twice; without the values they are unavailable.
+    web_client.info = INFO
+    await mock_config_entry.runtime_data.web.async_refresh()
+    await hass.async_block_till_done()
+    state = hass.states.get(effective_id)
+    assert state is not None
+    assert state.state == STATE_UNAVAILABLE
+    assert len(hass.states.async_entity_ids("sensor")) == len(
+        set(hass.states.async_entity_ids("sensor"))
+    )
 
 
 async def test_node_status(

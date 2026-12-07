@@ -75,6 +75,7 @@ const TEXT = {
       rxLine: "RX",
       txLine: "TX",
       noHistory: "No history yet.",
+      txEffective: (dbm, watts) => `effective ${dbm} dBm, about ${watts} W`,
       groups: { radio: "Radio", status: "Status", gps: "GPS", environment: "Environment" },
       rows: {
         rx: "Channel use RX", tx: "Channel use TX", queue: "TX queue", dropped: "Dropped (5 min)",
@@ -237,6 +238,7 @@ const TEXT = {
       rxLine: "RX",
       txLine: "TX",
       noHistory: "Noch kein Verlauf.",
+      txEffective: (dbm, watts) => `wirksam ${dbm} dBm, etwa ${watts} W`,
       groups: { radio: "Funk", status: "Status", gps: "GPS", environment: "Umwelt" },
       rows: {
         rx: "Kanalauslastung RX", tx: "Kanalauslastung TX", queue: "Sendewarteschlange", dropped: "Verworfen (5 min)",
@@ -2182,7 +2184,14 @@ class MeshComChatPanel extends HTMLElement {
       if (info.bandwidth_khz) radio.push(`BW ${info.bandwidth_khz} kHz`);
       if (info.spreading_factor) radio.push(`SF ${info.spreading_factor}`);
       if (info.coding_rate) radio.push(`CR 4/${info.coding_rate}`);
-      if (Number.isInteger(info.tx_power_dbm)) radio.push(`${info.tx_power_dbm} dBm`);
+      if (Number.isInteger(info.tx_power_dbm)) {
+        // T-Beam 1W (4.41a): the setting is a ceiling, the node shows what it uses.
+        const eff = info.tx_power_effective_dbm;
+        const watts = info.tx_output_watts;
+        radio.push(Number.isInteger(eff) && typeof watts === "number"
+          ? `${info.tx_power_dbm} dBm (${d.txEffective(eff, this._fmt(watts, 1))})`
+          : `${info.tx_power_dbm} dBm`);
+      }
       text.append(el("div", "sub", radio.join(" \u00b7 ")));
     }
     main.append(icon, text);

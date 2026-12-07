@@ -236,6 +236,12 @@
       "tx_power": {
         "name": "Sendeleistung"
       },
+      "tx_power_effective": {
+        "name": "Wirksame Sendeleistung"
+      },
+      "tx_output_power": {
+        "name": "Geschätzte Ausgangsleistung"
+      },
       "lora_country": {
         "name": "LoRa-Land"
       }

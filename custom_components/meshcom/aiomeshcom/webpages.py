@@ -40,6 +40,12 @@ _BANDWIDTH_RE: Final = re.compile(r"<tr><td>Bandwidth</td><td>(\d{1,4}) kHz</td>
 _SF_RE: Final = re.compile(r"<tr><td>Spreading Factor \(SF\)</td><td>(\d{1,2})</td></tr>")
 _CR_RE: Final = re.compile(r"<tr><td>Coding Rate \(CR\)</td><td>(\d)</td></tr>")
 _POWER_RE: Final = re.compile(r"<tr><td>TX Power</td><td>(-?\d{1,2}) dBm \(")
+# T-Beam 1W from firmware 4.41a: the setting is a ceiling that follows the supply;
+# "20 dBm (effective 19, about 32 dBm / 1.6 W)" or "... / 800 mW)".
+_POWER_1W_RE: Final = re.compile(
+    r"<tr><td>TX Power</td><td>-?\d{1,2} dBm \(effective (-?\d{1,2}), "
+    r"about (-?\d{1,2}) dBm / (\d{1,4}(?:\.\d)?) (W|mW)\)</td></tr>"
+)
 _WIFI_RSSI_RE: Final = re.compile(r"<tr><td>WiFi RSSI</td><td>(-?\d{1,3})</td></tr>")
 _HOP_TEXT_RE: Final = re.compile(r"max_hop_text: (\d{1,2})<br>")
 _HOP_POS_RE: Final = re.compile(r"max_hop_pos: (\d{1,2})<br>")
@@ -109,6 +115,10 @@ class NodeInfo:
     #: 4/x coding rate; the page prints x.
     coding_rate: int | None = None
     tx_power_dbm: int | None = None
+    #: T-Beam 1W (4.41a): chip setting actually used, below the setting on a weak supply.
+    tx_power_effective_dbm: int | None = None
+    #: T-Beam 1W (4.41a): the firmware's estimate of the output at the antenna port.
+    tx_output_watts: float | None = None
     wifi_rssi: int | None = None
     #: "connected", "lost", "waiting", "no_ip", "not_selected" or "off".
     server: str | None = None
@@ -131,6 +141,16 @@ def _server(body: str) -> tuple[str | None, int | None]:
     return None, None
 
 
+def _power_1w(body: str) -> tuple[int | None, float | None]:
+    if (match := _POWER_1W_RE.search(body)) is None:
+        return None, None
+    effective = int(match.group(1))
+    watts = float(match.group(3)) / (1000 if match.group(4) == "mW" else 1)
+    if not -9 <= effective <= 30 or not 0 < watts <= 5:
+        return None, None
+    return effective, watts
+
+
 def parse_node_info(body: str) -> NodeInfo:
     """Further values of the info page; each one that does not fit is None."""
     now, start = _clock(_NOW_RE.search(body)), _clock(_START_RE.search(body))
@@ -141,6 +161,7 @@ def parse_node_info(body: str) -> NodeInfo:
         uptime = seconds if 0 <= seconds <= 10 * 365 * 86400 else None
     hardware = _HARDWARE_RE.search(body)
     server, server_age = _server(body)
+    effective, watts = _power_1w(body)
     return NodeInfo(
         uptime_seconds=uptime,
         hardware=hardware.group(1) if hardware else None,
@@ -149,6 +170,8 @@ def parse_node_info(body: str) -> NodeInfo:
         spreading_factor=_integer(_SF_RE, body, 5, 12),
         coding_rate=_integer(_CR_RE, body, 5, 8),
         tx_power_dbm=_integer(_POWER_RE, body, -9, 30),
+        tx_power_effective_dbm=effective,
+        tx_output_watts=watts,
         wifi_rssi=_integer(_WIFI_RSSI_RE, body, -127, 0),
         server=server,
         server_age_seconds=server_age,

@@ -36,6 +36,26 @@ def test_node_info() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("tx_power", "expected"),
+    [
+        ("20 dBm (effective 19, about 32 dBm / 1.6 W)", (20, 19, 1.6)),
+        ("22 dBm (effective 16, about 29 dBm / 800 mW)", (22, 16, 0.8)),
+        ("5 dBm (effective 5, about 15 dBm / 32 mW)", (5, 5, 0.032)),
+        ("20 dBm (100.00 mW)", (20, None, None)),  # other boards, older firmware
+        ("20 dBm (effective 99, about 32 dBm / 1.6 W)", (20, None, None)),
+        ("20 dBm (effective 19, about 32 dBm / 9.9 W)", (20, None, None)),
+        ("20 dBm (effective 19, about 32 dBm / 1.6 kW)", (20, None, None)),
+    ],
+)
+def test_node_info_tbeam_1w_power(
+    tx_power: str, expected: tuple[int, int | None, float | None]
+) -> None:
+    """T-Beam 1W with 4.41a: setting, effective setting and estimated output."""
+    info = parse_node_info(info_page(tx_power=tx_power))
+    assert (info.tx_power_dbm, info.tx_power_effective_dbm, info.tx_output_watts) == expected
+
+
 @pytest.mark.parametrize("clock", ["", ' id="mc_clock" data-epoch="1795252899"'])
 def test_node_info_live_clock(clock: str) -> None:
     """4.40a.11.22 wraps the node time in a <span>: the uptime still reads."""

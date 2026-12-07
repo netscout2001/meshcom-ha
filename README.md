@@ -178,6 +178,7 @@ Changing the options reloads the node.
 | Message (notify) | Send with the standard action `notify.send_message`, to the recipient chosen in the recipient selects (all by default). A title is put in front of the text. Same checks as every send (kill switch, who may send, rate limit) |
 | Firmware (update) | Firmware with the built-in update only (ESP32 boards; the node's `/austatus` page): installed and newest release as the node reports them, with a link to the release. **Install** (administrators only) lets the node download the release and then install it; the node restarts. Not offered over the unencrypted web login. Installing needs a board with Safeboot partition; while a phone is connected by Bluetooth the node may lack memory for the download |
 | Read radio settings (net console) (button), RX boost (binary sensor), Frequency, TX power, LoRa country | Administrators only. The button runs `--info` on the node's net console and reads only its radio line: boosted RX gain (`--setboostedgain`), frequency, TX power and country (`--setctry`). These values are not on the node's web pages or in its packets, so they update only when you press the button (or an automation does) and are kept over a restart. **Unless the Console tab is open, the button logs in for a moment and so ends any other console session** (e.g. a PC script); with the tab open it uses that session. Needs the net console switched on and the node password (see [Console](#console-administrators)). RX boost stays unknown on firmware that does not report it |
+| Effective TX power, Estimated output power | T-Beam 1W with firmware 4.41a or newer, read from the info page. The TX power setting is only a ceiling there: the node uses at most 16 dBm on USB without battery, 18 below 7.2 V and 19 from 7.2 V, so 20 to 22 dBm are never sent. These sensors show the setting actually used and the node's estimate of the output at the antenna port. They appear once the node shows these values; other boards do not get them |
 | Channel use RX, Channel use TX, TX queue | Only with the option "Read radio statistics": share of the last 5 minutes the channel was busy receiving / sending, and frames waiting to be sent (attributes: size, per priority, waiting for acknowledgement, slow-down and refuse levels, state of own messages) |
 
 **When a node is switched off**, Home Assistant notices it at different speeds:
@@ -275,7 +276,8 @@ row of chips at the top (status, callsign, access, battery) switches between
 them; the choice is shared with the node selector and remembered.
 
 - **Header**: callsign, hardware, firmware, access, radio settings
-  (frequency, bandwidth, SF, CR, TX power) and status pills: active or
+  (frequency, bandwidth, SF, CR, TX power; on a T-Beam 1W also the power it
+  really uses) and status pills: active or
   inactive, running for (since the node's start), MeshCom server, KISS
   connection, web API.
 - **Tiles** with a status dot and a bar: battery (with its course over
