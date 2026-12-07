@@ -33,6 +33,7 @@ def info_page(
     server_label: str = "Server",
     gateway_setting: str = "on",
     clock: str | None = None,
+    tx_power: str = "20 dBm (100.00 mW)",
 ) -> str:
     """sub_page_info(), the rows the integration reads plus their neighbours.
 
@@ -56,7 +57,7 @@ def info_page(
         "<tr><td>Bandwidth</td><td>250 kHz</td></tr>",
         "<tr><td>Spreading Factor (SF)</td><td>11</td></tr>",
         "<tr><td>Coding Rate (CR)</td><td>6</td></tr>",
-        "<tr><td>TX Power</td><td>20 dBm (100.00 mW)</td></tr>",
+        f"<tr><td>TX Power</td><td>{tx_power}</td></tr>",
     ]
     if wifi:
         rows += [

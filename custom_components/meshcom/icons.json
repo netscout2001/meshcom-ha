@@ -70,6 +70,12 @@
       "tx_power": {
         "default": "mdi:antenna"
       },
+      "tx_power_effective": {
+        "default": "mdi:antenna"
+      },
+      "tx_output_power": {
+        "default": "mdi:radio-tower"
+      },
       "lora_country": {
         "default": "mdi:earth"
       }

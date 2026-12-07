@@ -22,6 +22,7 @@ from homeassistant.const import (
     UnitOfElectricPotential,
     UnitOfFrequency,
     UnitOfLength,
+    UnitOfPower,
     UnitOfPressure,
     UnitOfTemperature,
 )
@@ -32,7 +33,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from . import MeshComConfigEntry
-from .aiomeshcom.webpages import RadioStats
+from .aiomeshcom.webpages import NodeInfo, RadioStats
 from .const import (
     STATION_ATTRIBUTE_LIMIT,
     STATION_MODE_DATA,
@@ -373,6 +374,72 @@ RADIO_SENSORS: tuple[MeshComRadioSensorDescription, ...] = (
 )
 
 
+@dataclass(frozen=True, kw_only=True)
+class MeshComInfoSensorDescription(SensorEntityDescription):
+    """Describes a value of the node's info page (web API)."""
+
+    value_fn: Callable[[NodeInfo], StateValue]
+
+
+#: T-Beam 1W with firmware 4.41a: the transmit power setting is a ceiling that
+#: follows the supply (USB 16, battery below 7.2 V 18, above 19). Added once the
+#: info page shows these values, so other boards get no empty entities.
+TX_POWER_1W_SENSORS: tuple[MeshComInfoSensorDescription, ...] = (
+    MeshComInfoSensorDescription(
+        key="tx_power_effective",
+        native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda info: info.tx_power_effective_dbm,
+    ),
+    MeshComInfoSensorDescription(
+        key="tx_output_power",
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=2,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda info: info.tx_output_watts,
+    ),
+)
+
+
+class MeshComInfoSensor(CoordinatorEntity[MeshComWebCoordinator], SensorEntity):
+    """A value of the own node's info page."""
+
+    _attr_has_entity_name = True
+    entity_description: MeshComInfoSensorDescription
+
+    def __init__(
+        self,
+        coordinator: MeshComWebCoordinator,
+        node: MeshComNode,
+        description: MeshComInfoSensorDescription,
+    ) -> None:
+        super().__init__(coordinator)
+        self.entity_description = description
+        self._attr_translation_key = description.key
+        self._attr_unique_id = f"{node.node_id:06x}_{description.key}"
+        self._attr_device_info = node_device_info(node)
+
+    @property
+    def _value(self) -> StateValue:
+        data = self.coordinator.data
+        if data is None or data.info is None:
+            return None
+        return self.entity_description.value_fn(data.info)
+
+    @property
+    def available(self) -> bool:
+        """Unavailable while the info page does not show the value."""
+        return super().available and self._value is not None
+
+    @property
+    def native_value(self) -> StateValue:
+        """Value of the last read of the info page."""
+        return self._value
+
+
 class MeshComRadioSensor(CoordinatorEntity[MeshComWebCoordinator], SensorEntity):
     """Channel use or queue level of the own node, from its RX log page."""
 
@@ -432,11 +499,27 @@ async def async_setup_entry(
         for description in NODE_SENSORS
     )
 
-    if entry.runtime_data.web.radio_stats:
+    web = entry.runtime_data.web
+    if web.radio_stats:
         async_add_entities(
-            MeshComRadioSensor(entry.runtime_data.web, node, description)
-            for description in RADIO_SENSORS
+            MeshComRadioSensor(web, node, description) for description in RADIO_SENSORS
         )
+
+    power_1w_added = False
+
+    @callback
+    def _add_power_1w() -> None:
+        nonlocal power_1w_added
+        info = web.data.info if web.data is not None else None
+        if power_1w_added or info is None or info.tx_power_effective_dbm is None:
+            return
+        power_1w_added = True
+        async_add_entities(
+            MeshComInfoSensor(web, node, description) for description in TX_POWER_1W_SENSORS
+        )
+
+    _add_power_1w()
+    entry.async_on_unload(web.async_add_listener(_add_power_1w))
 
     @callback
     def _add_station(callsign: str) -> None:

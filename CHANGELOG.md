@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.14.0
+
+### Added
+- T-Beam 1W with firmware 4.41a or newer: sensors "Effective TX power" and "Estimated output power" from the node's info page. The firmware takes the TX power setting only as a ceiling that follows the supply (USB 16 dBm, battery below 7.2 V 18, from 7.2 V 19); the sensors show what the node really uses and its estimate of the output at the antenna port. The Nodes tab shows both next to the setting. Other boards get no such entities
+
 ## v0.13.3
 
 Checked against MeshCom firmware 4.41a.
