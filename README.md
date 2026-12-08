@@ -262,8 +262,10 @@ direct-message partner, plus read-only conversations for other addressees
 (e.g. `TEST`). Filters: All, Unread, DMs, Groups (including the broadcast channel "All"), Other. Each message shows
 time, path (`via QR1ABC-2 > QB0RLY-12`) and RSSI/SNR; a click on the path
 shows it on the map. Conversations with new
-messages show a badge with their number (read state is kept per browser);
-when you open one, it starts at a "New messages" line, and a button jumps to
+messages show a badge with their number. The read state is kept in Home
+Assistant per user and node, so the HA app, every browser and the remote link
+show the same badges, and reading on one device clears them on the others;
+removing the node deletes it. When you open one, it starts at a "New messages" line, and a button jumps to
 the newest message. Delivery of your direct messages is shown (sent,
 delivered, rejected). When the mesh relays one of your own messages back to
 the node, it is not shown as an incoming message: the sent message gets a

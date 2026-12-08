@@ -117,7 +117,8 @@ def is_foreign_group(conversation: str, groups: set[str]) -> bool:
     return conversation[6:] not in groups
 
 
-def _valid_conversation(value: Any) -> bool:
+def is_valid_conversation(value: Any) -> bool:
+    """A conversation id the history writes ("all", "group:…", "dm:…", "other:…")."""
     if value == "all":
         return True
     if not isinstance(value, str):
@@ -195,7 +196,7 @@ def _parse(raw: Any) -> ChatMessage | None:
         and len(msg_id) <= 16
         and msg_id.isalnum()
         and isinstance(time, str)
-        and _valid_conversation(raw.get("conversation"))
+        and is_valid_conversation(raw.get("conversation"))
         and isinstance(raw.get("own"), bool)
     ):
         return None

@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.15.0
+
+### Changed
+- Chat: the read state (which messages you have seen, the unread badges and the "New messages" line) is now kept in Home Assistant per user and node instead of in each browser. The HA app, every browser and access through the remote link show the same badges, and reading a conversation on one device clears its badge on the others at once. On the first start the panel takes over the read state of the browser it is opened in; if that browser has none, the existing messages count as read. Removing a node deletes its read state
+
 ## v0.14.0
 
 ### Added

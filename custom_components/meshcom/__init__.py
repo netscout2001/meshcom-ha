@@ -51,6 +51,7 @@ from .kiss_link import KissLink
 from .migration import async_migrate_entry as _async_migrate_entry
 from .node import MeshComNode
 from .panel import async_register_panel, async_unregister_panel
+from .read_state import ReadState
 from .remote import RemoteManager
 from .sender import async_send_control
 from .services import async_setup_services
@@ -88,6 +89,7 @@ class MeshComRuntime:
     store: StationStore
     chat: ChatHistory
     activity: ActivityLog
+    read: ReadState
     options: dict[str, Any]
     console: ConsoleSession
     remote: RemoteManager
@@ -176,6 +178,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: MeshComConfigEntry) -> b
     await chat.async_load()
     activity = ActivityLog(hass, entry.entry_id)
     await activity.async_load()
+    read = ReadState(hass, entry.entry_id)
+    await read.async_load()
 
     _connect_chat(entry, node, chat, activity)
 
@@ -191,6 +195,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: MeshComConfigEntry) -> b
         store=store,
         chat=chat,
         activity=activity,
+        read=read,
         options=dict(entry.options),
         console=console,
         remote=remote,
@@ -385,6 +390,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: MeshComConfigEntry) -> 
         await entry.runtime_data.store.async_save_now(entry.runtime_data.node)
         await entry.runtime_data.chat.async_save_now()
         await entry.runtime_data.activity.async_save_now()
+        await entry.runtime_data.read.async_save_now()
         await entry.runtime_data.remote.async_save_now()
         entry.runtime_data.chat.async_close()
         others = [
@@ -436,6 +442,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: MeshComConfigEntry) -> 
     await StationStore(hass, entry.entry_id).async_remove()
     await ChatHistory(hass, entry.entry_id).async_remove()
     await ActivityLog(hass, entry.entry_id).async_remove()
+    await ReadState(hass, entry.entry_id).async_remove()
     await RemoteManager(hass, entry, entry.data[CONF_CALLSIGN], _no_send).async_remove()
 
 

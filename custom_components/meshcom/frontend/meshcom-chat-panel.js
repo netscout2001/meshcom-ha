@@ -1528,15 +1528,7 @@ class MeshComChatPanel extends HTMLElement {
     try {
       const history = await this._hass.callWS({ type: "meshcom/chat/history", entry_id: entryId });
       this._messages = history.messages;
-      const stored = this._loadRead(entryId);
-      if (stored === null) {
-        // First visit in this browser: the history counts as read.
-        this._read = {};
-        for (const m of this._messages) this._read[m.conversation] = m.time;
-        this._saveRead();
-      } else {
-        this._read = stored;
-      }
+      await this._loadReadState(entryId);
       this._unsubscribe = await this._hass.connection.subscribeMessage(
         (event) => this._onEvent(entryId, event),
         { type: "meshcom/chat/subscribe", entry_id: entryId }
@@ -1600,6 +1592,8 @@ class MeshComChatPanel extends HTMLElement {
       }
       this._render();
       if (message.conversation === this._active && (atBottom || message.own)) this._scrollDown();
+    } else if (event.read) {
+      this._onReadElsewhere(event.read);
     } else if (event.status) {
       const target = [...this._messages].reverse().find((m) => m.own && m.id === event.status.id);
       if (target) {
@@ -1642,8 +1636,51 @@ class MeshComChatPanel extends HTMLElement {
     }
   }
 
-  get _readKey() {
-    return `meshcom-chat-read:${this._entryId}`;
+  // The read state lives in Home Assistant, per user and node, so every device of
+  // a user shows the same unread badges. Older versions kept it in the browser.
+  async _loadReadState(entryId) {
+    const state = await this._hass.callWS({ type: "meshcom/chat/read_state", entry_id: entryId });
+    const read = state ? state.read : null;
+    if (read && typeof read === "object" && !Array.isArray(read)) {
+      this._read = read;
+      return;
+    }
+    // Nothing stored for this user yet: take over this browser's state, or count
+    // the history as read once (as the browser-only version did on a first visit).
+    let marks = this._loadRead(entryId);
+    if (marks === null) {
+      marks = {};
+      for (const m of this._messages) {
+        if (m.conversation !== "all") marks[m.conversation] = m.time;
+      }
+    }
+    this._read = marks;
+    await this._hass.callWS({ type: "meshcom/chat/mark_read", entry_id: entryId, marks });
+    try {
+      window.localStorage.removeItem(`meshcom-chat-read:${entryId}`);
+    } catch (err) {
+      // nothing to clean up
+    }
+  }
+
+  _sendRead(marks) {
+    if (!this._hass || !this._entryId) return;
+    this._hass
+      .callWS({ type: "meshcom/chat/mark_read", entry_id: this._entryId, marks })
+      .catch(() => {
+        // kept locally; the next read sends it again
+      });
+  }
+
+  _onReadElsewhere(changed) {
+    let moved = false;
+    for (const [conversation, time] of Object.entries(changed)) {
+      if (typeof time === "string" && (!this._read[conversation] || time > this._read[conversation])) {
+        this._read[conversation] = time;
+        moved = true;
+      }
+    }
+    if (moved) this._render();
   }
 
   _loadRead(entryId) {
@@ -1665,14 +1702,6 @@ class MeshComChatPanel extends HTMLElement {
     }
   }
 
-  _saveRead() {
-    try {
-      window.localStorage.setItem(this._readKey, JSON.stringify(this._read));
-    } catch (err) {
-      // not stored: badges start from scratch next time
-    }
-  }
-
   _messagesOf(id) {
     return this._messages.filter((m) => m.conversation === id);
   }
@@ -1683,7 +1712,7 @@ class MeshComChatPanel extends HTMLElement {
     const newest = messages[messages.length - 1].time;
     if (this._read[id] !== newest) {
       this._read[id] = newest;
-      this._saveRead();
+      this._sendRead({ [id]: newest });
     }
   }
 

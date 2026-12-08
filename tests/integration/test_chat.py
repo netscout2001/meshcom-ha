@@ -177,7 +177,7 @@ async def test_read_only_user_refused(
     client = await hass_ws_client(hass, hass_read_only_access_token)
     nodes = await _call(client, type="meshcom/chat/nodes")
     assert nodes["result"] == {"nodes": []}
-    for kind in ("history", "subscribe"):
+    for kind in ("history", "subscribe", "read_state"):
         result = await _call(
             client, type=f"meshcom/chat/{kind}", entry_id=init_integration.entry_id
         )
