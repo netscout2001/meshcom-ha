@@ -213,6 +213,7 @@
     "...NET MODE      : auto (in use: inet)",
   ];
 
+  const readStore = {};
   window.demoHass = {
     language: "en",
     themes: { darkMode: true },
@@ -223,6 +224,16 @@
       if (msg.type === "meshcom/chat/history") return { messages: msg.entry_id === "demo-udp" ? messages : messages.filter((m) => m.conversation === "dm:" + own) };
       if (msg.type === "meshcom/chat/stations") return { mode: "data", stations };
       if (msg.type === "meshcom/chat/node_status") return nodeStatus[msg.entry_id];
+      // Like Home Assistant: nothing stored at first (the panel takes over the
+      // browser's old state), then the marks it sends, only moving forward.
+      if (msg.type === "meshcom/chat/read_state") return { read: readStore[msg.entry_id] ?? null };
+      if (msg.type === "meshcom/chat/mark_read") {
+        const stored = (readStore[msg.entry_id] ??= {});
+        for (const [id, time] of Object.entries(msg.marks)) {
+          if (id !== "all" && !(stored[id] >= time)) stored[id] = time;
+        }
+        return null;
+      }
       if (msg.type === "history/history_during_period") return Object.fromEntries(msg.entity_ids.map((id) => [id, historyFor(id)]));
       return {};
     },

@@ -58,6 +58,8 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     async_register_command(hass, ws_history)
     async_register_command(hass, ws_stations)
     async_register_command(hass, ws_subscribe)
+    async_register_command(hass, ws_read_state)
+    async_register_command(hass, ws_mark_read)
     async_register_command(hass, ws_send)
     async_register_command(hass, ws_console_subscribe)
     async_register_command(hass, ws_console_connect)
@@ -239,7 +241,55 @@ def ws_subscribe(hass: HomeAssistant, connection: ActiveConnection, msg: dict[st
             return
         connection.send_message(event_message(msg["id"], {kind: data}))
 
-    connection.subscriptions[msg["id"]] = entry.runtime_data.chat.async_subscribe(_forward)
+    @callback
+    def _forward_read(user_id: str, changed: dict[str, str]) -> None:
+        # Read on another device of the same user: update the badges here too.
+        if user_id == user.id and _may_read(user, entry):
+            connection.send_message(event_message(msg["id"], {"read": changed}))
+
+    unsubscribe_chat = entry.runtime_data.chat.async_subscribe(_forward)
+    unsubscribe_read = entry.runtime_data.read.async_subscribe(_forward_read)
+
+    @callback
+    def _unsubscribe() -> None:
+        unsubscribe_chat()
+        unsubscribe_read()
+
+    connection.subscriptions[msg["id"]] = _unsubscribe
+    connection.send_result(msg["id"])
+
+
+#: Conversations per request; the history holds at most this many.
+_MARKS = vol.All(
+    {vol.All(str, vol.Length(min=1, max=16)): vol.All(str, vol.Length(min=1, max=40))},
+    vol.Length(max=500),
+)
+
+
+@websocket_command(
+    {vol.Required("type"): "meshcom/chat/read_state", vol.Required("entry_id"): _ENTRY_ID}
+)
+@callback
+def ws_read_state(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """The user's read state of a node; None if nothing was stored for them yet."""
+    if (entry := _entry(hass, connection, msg)) is None:
+        return
+    connection.send_result(msg["id"], {"read": entry.runtime_data.read.get(connection.user.id)})
+
+
+@websocket_command(
+    {
+        vol.Required("type"): "meshcom/chat/mark_read",
+        vol.Required("entry_id"): _ENTRY_ID,
+        vol.Required("marks"): _MARKS,
+    }
+)
+@callback
+def ws_mark_read(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """Move the user's read state forward (conversation -> time of the newest message seen)."""
+    if (entry := _entry(hass, connection, msg)) is None:
+        return
+    entry.runtime_data.read.mark(connection.user.id, msg["marks"])
     connection.send_result(msg["id"])
 
 
