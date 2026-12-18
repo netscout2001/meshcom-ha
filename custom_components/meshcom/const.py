@@ -159,6 +159,11 @@ def signal_new_station(entry_id: str) -> str:
     return f"{DOMAIN}_new_station_{entry_id}"
 
 
+def signal_station_uv(entry_id: str) -> str:
+    """Dispatcher signal: a station sent a UV index for the first time."""
+    return f"{DOMAIN}_station_uv_{entry_id}"
+
+
 def signal_station_weather(entry_id: str) -> str:
     """Dispatcher signal: a station reported weather values for the first time."""
     return f"{DOMAIN}_station_weather_{entry_id}"

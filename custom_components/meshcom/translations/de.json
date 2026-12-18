@@ -1,6 +1,10 @@
 {
   "config": {
     "step": {
+      "zeroconf_confirm": {
+        "title": "MeshCom-Node gefunden",
+        "description": "Der MeshCom-Node {callsign} ({hardware}, Firmware {firmware}) hat sich unter {host} gemeldet. Einrichten? Danach wählst du den Zugang (UDP oder KISS) wie bei der manuellen Einrichtung."
+      },
       "no_packet": {
         "title": "Kein Paket vom Node",
         "description": "Von {host} ist auf UDP-Port {port} nichts angekommen. Prüfe, ob am Node 'ext UDP' eingeschaltet ist und 'ext. UDP IP' auf Home Assistant zeigt. Klicke dann auf der Weboberfläche des Nodes auf 'Send Position' und sende das Formular erneut ab."
@@ -88,8 +92,10 @@
       "port_unavailable": "UDP-Port {port} konnte nicht geöffnet werden. Möglicherweise nutzt ihn ein anderes Programm.",
       "unknown": "Unerwarteter Fehler.",
       "reauth_successful": "Das Web-Passwort wurde aktualisiert.",
-      "reconfigure_successful": "Das Web-Passwort wurde aktualisiert."
-    }
+      "reconfigure_successful": "Das Web-Passwort wurde aktualisiert.",
+      "not_supported": "Die Ankündigung enthält keine private IPv4-Adresse oder kein gültiges Rufzeichen."
+    },
+    "flow_title": "{name}"
   },
   "entity": {
     "sensor": {
@@ -173,6 +179,9 @@
       },
       "station_pressure": {
         "name": "Luftdruck"
+      },
+      "station_uv_index": {
+        "name": "UV-Index"
       },
       "channel_rx": {
         "name": "Kanalauslastung RX"

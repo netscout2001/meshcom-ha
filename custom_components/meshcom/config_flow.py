@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import ipaddress
 import logging
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -38,6 +39,7 @@ from homeassistant.helpers.selector import (
     TextSelectorConfig,
     TextSelectorType,
 )
+from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from homeassistant.util import dt as dt_util
 
 from .aiomeshcom import (
@@ -110,6 +112,15 @@ from .stations import station_mode, watched_stations
 
 _LOGGER = logging.getLogger(__name__)
 
+#: Firmware and board as the node announces them (TXT "fw" and "hw" of
+#: _meshcom._tcp, 4.41a.12.18). Untrusted LAN data shown in the dialog, so only
+#: plain characters; anything else is not shown.
+_TXT_LABEL_RE = re.compile(r"[A-Za-z0-9_.+-]{1,24}")
+
+
+def _txt_label(value: Any) -> str:
+    return value if isinstance(value, str) and _TXT_LABEL_RE.fullmatch(value) else "?"
+
 
 def _valid_host(value: str) -> bool:
     """Only private IPv4 literals (security concept C-15).
@@ -157,10 +168,51 @@ class MeshComConfigFlow(ConfigFlow, domain=DOMAIN):
         self._found: tuple[str, int] | None = None
         #: Extra entry data of the KISS access path.
         self._kiss: dict[str, Any] = {}
+        #: Callsign the node announced over mDNS (prefills the KISS form).
+        self._discovered_callsign = ""
+        self._discovered_labels: dict[str, str] = {}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Choose the access path."""
         return self.async_show_menu(step_id="user", menu_options=[ACCESS_UDP, ACCESS_KISS])
+
+    async def async_step_zeroconf(self, discovery_info: ZeroconfServiceInfo) -> ConfigFlowResult:
+        """A node announced itself (_meshcom._tcp, firmware 4.41a.12.18 on ESP32).
+
+        Only address and callsign are taken; the node is identified as in a
+        manual setup (its own packet for UDP, the KISS login for KISS). A known
+        node is left alone: its stored address is not changed by an
+        announcement, which anyone on the network could send.
+        """
+        host = discovery_info.host
+        callsign = str(discovery_info.properties.get("call") or "").strip().upper()
+        if not _valid_host(host) or not is_callsign(callsign):
+            return self.async_abort(reason="not_supported")
+        await self.async_set_unique_id(f"{callsign_node_id(callsign):06x}")
+        self._abort_if_unique_id_configured()
+        self._async_abort_entries_match({CONF_HOST: host})
+        self._async_abort_entries_match({CONF_CALLSIGN: callsign})
+        self._host = host
+        self._discovered_callsign = callsign
+        self.context["title_placeholders"] = {"name": callsign}
+        self._discovered_labels = {
+            "callsign": callsign,
+            "host": host,
+            "hardware": _txt_label(discovery_info.properties.get("hw")),
+            "firmware": _txt_label(discovery_info.properties.get("fw")),
+        }
+        return await self.async_step_zeroconf_confirm()
+
+    async def async_step_zeroconf_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask before setting up a discovered node; then the normal steps follow."""
+        if user_input is not None:
+            return await self.async_step_user()
+        self._set_confirm_only()
+        return self.async_show_form(
+            step_id="zeroconf_confirm", description_placeholders=self._discovered_labels
+        )
 
     async def async_step_kiss(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """KISS over TCP: address, port, own callsign and the node's --passwd."""
@@ -194,7 +246,7 @@ class MeshComConfigFlow(ConfigFlow, domain=DOMAIN):
                     if password:
                         self._kiss[CONF_KISS_PASSWORD] = password
                     return await self.async_step_web()
-        defaults = user_input or {}
+        defaults = user_input or {CONF_HOST: self._host, CONF_CALLSIGN: self._discovered_callsign}
         schema = vol.Schema(
             {
                 vol.Required(CONF_HOST, default=defaults.get(CONF_HOST, "")): str,

@@ -78,6 +78,9 @@
       },
       "lora_country": {
         "default": "mdi:earth"
+      },
+      "station_uv_index": {
+        "default": "mdi:sun-wireless-outline"
       }
     },
     "switch": {

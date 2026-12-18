@@ -76,10 +76,64 @@ def info_page(
     )
 
 
-def position_page(
-    *, satellites: str = "10 - fix - HDOP 0", rate: int = 1800, next_s: int = 1275, gps: str = "on"
+def info_page_4_41a_12(
+    *,
+    start: str = "2026-11-08 13:13:35",
+    gateway: str = "on (Internet meshcom.example, connected (last rx 10 s))",
+    tx_power: str = "20 dBm (100.00 mW)",
+    wifi: str | None = "ExampleNet (BSSID 02:00:00:00:00:01), RSSI -56, power 20 dBm",
+    gps: str | None = "on",
+    blocked: str = "none (dropped 0)",
+    ethernet: bool = False,
 ) -> str:
-    """sub_page_position(): the coordinates are invented."""
+    """sub_page_info() of 4.41a.12.18 (web_page_info.cpp): one row per setup
+    card, "Label: value<br>" lines. Only the rows around the read values are
+    complete; values are invented."""
+    position = (
+        "Latitude / Longitude: 50.1234 / 8.4567, altitude 500 m<br>Position precision: exact<br>"
+    )
+    if gps is not None:
+        position += f"GPS: {gps}<br>"
+    position += "Track: off<br>Operator Name: none<br>"
+    network = "Ethernet Mode: off<br>" if ethernet else ""
+    if wifi is not None:
+        network += f"WiFi: {wifi}<br>"
+    network += "IP address: 192.0.2.15<br>Subnet: 255.255.255.0<br>MTU: 1500 (MSS 1460)<br>"
+    rows = [
+        "<tr><td>Firmware</td><td>Meshcom 4.41a<br>(build: Dec 18 2026 / 08:12:44)"
+        f"<br>(flash-version 20260724)<br>Start Date: {start}</td></tr>",
+        "<tr><td>Hardware</td><td>TBEAM_AXP2101</td></tr>",
+        "<tr><td>Battery</td><td>4.157V (96%), full</td></tr>",
+        "<tr><td>Station</td><td>Call: QX1YZ-12<br>Via: off<br>Country: EU8<br>"
+        f"TX Power: {tx_power}<br>LoRa: 433.1750 MHz, BW 250 kHz, SF 11, CR 6<br>"
+        "Max Hop: text 4, position 2<br></td></tr>",
+        f"<tr><td>Mesh and gateway</td><td>Mesh: on<br>Gateway: {gateway}<br>"
+        "NBR: debug off, relay count, sym on<br></td></tr>",
+        "<tr><td>Time</td><td>UTC Offset: 1.0 [GPS]<br>Timezone: none<br></td></tr>",
+        f"<tr><td>IP network</td><td>{network}External UDP: on (192.0.2.20)<br></td></tr>",
+        f"<tr><td>Position frame</td><td>{position}Frame: none (no position set)</td></tr>",
+        "<tr><td>Groups / messaging</td><td>Groups: 262<br>No MSG All: off<br></td></tr>",
+        f"<tr><td>Blocked callsigns</td><td>{blocked}</td></tr>",
+        "<tr><td>Debug</td><td>Debug: off<br>Debug LoRa: off<br>Debug GPS: on<br></td></tr>",
+    ]
+    return (
+        subheader("Node Information", clock=' id="mc_clock" data-epoch="1795252899"')
+        + '<div id="content_inner">\n<table class="table mw-600">\n'
+        + '<thead><tr class="font-bold"><td>Item</td><td>Value</td></tr></thead>\n'
+        + "\n".join(rows)
+        + "\n</table></div>\n"
+    )
+
+
+def position_page(
+    *,
+    satellites: str = "10 - fix - HDOP 0",
+    rate: int = 1800,
+    next_s: int = 1275,
+    gps: str | None = "on",
+) -> str:
+    """sub_page_position(): the coordinates are invented. gps None renders
+    4.41a.12.18, which has neither the coordinates nor GPS and Track."""
     rows = [
         "<tr><td>Latitude</td><td>50.1234 N</td></tr>",
         "<tr><td>Longitude</td><td>8.4567 E</td></tr>",
@@ -91,6 +145,8 @@ def position_page(
         f"<tr><td>GPS</td><td>{gps}</td></tr>",
         "<tr><td>Track</td><td>off</td></tr>",
     ]
+    if gps is None:
+        rows = rows[3:7]
     return (
         subheader("Position Information")
         + '<div id="content_inner">\n<table class="table mw-600">\n'

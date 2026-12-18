@@ -150,6 +150,8 @@ class TelemetryPacket:
     gas: float | None
     co2: float | None
     digital_inputs: str | None
+    #: UV index (4.41a.12.18, LoRa stations with --uvtag only); 0 is a reading.
+    uv_index: float | None = None
 
     @property
     def has_sensor_data(self) -> bool:
@@ -164,6 +166,7 @@ class TelemetryPacket:
                 self.pressure_qnh,
                 self.gas,
                 self.co2,
+                self.uv_index,
             )
         )
 

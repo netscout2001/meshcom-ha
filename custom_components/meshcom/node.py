@@ -47,6 +47,7 @@ from .const import (
     STATION_NEW_INTERVAL,
     STATIONS_WINDOW,
     signal_station,
+    signal_station_uv,
     signal_station_weather,
     signal_update,
 )
@@ -73,6 +74,9 @@ class StationInfo:
     #: Air pressure: QNH (sea level) and QFE (at the station).
     pressure_qnh: float | None = None
     pressure_qfe: float | None = None
+    #: Last UV index the station sent; kept when a frame leaves it out
+    #: (the firmware drops /S= first when the frame is full).
+    uv_index: float | None = None
     weather_time: datetime | None = None
     #: Relays of the station's last packet, in order (empty: heard directly).
     path: list[str] = field(default_factory=list)
@@ -322,10 +326,15 @@ class MeshComNode:
         station.pressure_qnh = packet.pressure_qnh
         station.pressure_qfe = packet.pressure_qfe
         station.weather_time = now
+        first_uv = station.uv_index is None and packet.uv_index is not None
+        if packet.uv_index is not None:
+            station.uv_index = packet.uv_index
         if first:
             async_dispatcher_send(
                 self.hass, signal_station_weather(self.entry_id), station.callsign
             )
+        if first_uv:
+            async_dispatcher_send(self.hass, signal_station_uv(self.entry_id), station.callsign)
 
     def _heard_message(self, packet: TextMessagePacket, now: datetime) -> None:
         """A message also tells hops and signal of its sender."""

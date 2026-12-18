@@ -2850,6 +2850,7 @@ class MeshComChatPanel extends HTMLElement {
     if (Number.isFinite(station.temperature)) values.push(`${station.temperature.toFixed(1)} \u00b0C`);
     if (Number.isFinite(station.humidity)) values.push(`${Math.round(station.humidity)} %`);
     if (Number.isFinite(station.pressure)) values.push(`${Math.round(station.pressure)} hPa`);
+    if (Number.isFinite(station.uv_index)) values.push(`UV ${station.uv_index.toFixed(1)}`);
     return values.join(" \u00b7 ");
   }
 

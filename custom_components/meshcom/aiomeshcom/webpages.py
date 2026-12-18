@@ -31,32 +31,50 @@ _NOW_RE: Final = re.compile(
     r'<p class="font-small">(?:<span(?: id="mc_clock" data-epoch="\d{1,10}")?>)?'
     r"(\d{4})-(\d{2})-(\d{2})&nbsp;(\d{2}):(\d{2}):(\d{2})(?:</span>)?&nbsp;"
 )
+# 4.41a.12.18 rebuilt the info page: one row per setup card with "Label: value<br>"
+# lines. Each value below is read in the old and in the new form.
 _START_RE: Final = re.compile(
-    r"<tr><td>Start Date</td><td>(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})</td></tr>"
+    r"(?:<tr><td>Start Date</td><td>|<br>Start Date: )"
+    r"(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})</td></tr>"
 )
 _HARDWARE_RE: Final = re.compile(r"<tr><td>Hardware</td><td>([A-Za-z0-9_+]{1,24})</td></tr>")
 _FREQUENCY_RE: Final = re.compile(r"<tr><td>Frequency</td><td>(\d{3,4}\.\d{4}) MHz</td></tr>")
 _BANDWIDTH_RE: Final = re.compile(r"<tr><td>Bandwidth</td><td>(\d{1,4}) kHz</td></tr>")
 _SF_RE: Final = re.compile(r"<tr><td>Spreading Factor \(SF\)</td><td>(\d{1,2})</td></tr>")
 _CR_RE: Final = re.compile(r"<tr><td>Coding Rate \(CR\)</td><td>(\d)</td></tr>")
-_POWER_RE: Final = re.compile(r"<tr><td>TX Power</td><td>(-?\d{1,2}) dBm \(")
+_POWER_RE: Final = re.compile(r"(?:<tr><td>TX Power</td><td>|<br>TX Power: )(-?\d{1,2}) dBm \(")
+# 4.41a.12.18: "LoRa: 433.1750 MHz, BW 250 kHz, SF 11, CR 6<br>" in the Station row.
+_LORA_RE: Final = re.compile(
+    r"<br>LoRa: (\d{3,4}\.\d{4}) MHz, BW (\d{1,4}) kHz, SF (\d{1,2}), CR (\d)<br>"
+)
 # T-Beam 1W from firmware 4.41a: the setting is a ceiling that follows the supply;
 # "20 dBm (effective 19, about 32 dBm / 1.6 W)" or "... / 800 mW)".
 _POWER_1W_RE: Final = re.compile(
-    r"<tr><td>TX Power</td><td>-?\d{1,2} dBm \(effective (-?\d{1,2}), "
-    r"about (-?\d{1,2}) dBm / (\d{1,4}(?:\.\d)?) (W|mW)\)</td></tr>"
+    r"(?:<tr><td>TX Power</td><td>|<br>TX Power: )-?\d{1,2} dBm \(effective (-?\d{1,2}), "
+    r"about (-?\d{1,2}) dBm / (\d{1,4}(?:\.\d)?) (W|mW)\)(?:</td></tr>|<br>)"
 )
-_WIFI_RSSI_RE: Final = re.compile(r"<tr><td>WiFi RSSI</td><td>(-?\d{1,3})</td></tr>")
+_WIFI_RSSI_RE: Final = re.compile(
+    r"<tr><td>WiFi RSSI</td><td>(-?\d{1,3})</td></tr>"
+    # 4.41a.12.18: "WiFi: <SSID> (BSSID ...), RSSI -56, power 20 dBm<br>"; only the RSSI is taken.
+    r"|(?:<td>|<br>)WiFi: [^<]{0,200}, RSSI (-?\d{1,3}), power -?\d{1,3} dBm<br>"
+)
 _HOP_TEXT_RE: Final = re.compile(r"max_hop_text: (\d{1,2})<br>")
 _HOP_POS_RE: Final = re.compile(r"max_hop_pos: (\d{1,2})<br>")
+_HOPS_RE: Final = re.compile(r"<br>Max Hop: text (\d{1,2}), position (\d{1,2})<br>")
 _BLOCKED_RE: Final = re.compile(
-    r"<tr><td>Blocked calls</td><td>[^<]{0,400} \(dropped (\d{1,9})\)</td></tr>"
+    r"<tr><td>Blocked call(?:s|signs)</td><td>[^<]{0,400} \(dropped (\d{1,9})\)</td></tr>"
 )
 # "Server: <path> <host>, connected (last rx 10 s)<br>" and its other forms
 # (gw_link_status.cpp). Only the state and the age are taken, not the host.
 # 4.40a.11.14 renamed the label to "Gateway:". The match is tied to the start
 # of the Network cell: the Settings cell above has its own "Gateway: on<br>".
 _SERVER_RE: Final = re.compile(r"<tr><td>Network</td><td>(?:Server|Gateway): ([^<]{0,120})<br>")
+# 4.41a.12.18: "Gateway: off<br>" or "Gateway: on (<the same text>)<br>" in the
+# "Mesh and gateway" row, right after the Mesh switch.
+_GATEWAY_RE: Final = re.compile(
+    r"<tr><td>Mesh and gateway</td><td>Mesh: (?:on|off)<br>"
+    r"Gateway: (?:on \(([^<]{0,120})\)|(off))<br>"
+)
 _SERVER_STATES: Final = (
     (re.compile(r".*, connected \(last rx (\d{1,9}) s\)"), "connected"),
     (re.compile(r".*, no response for (\d{1,9}) s"), "lost"),
@@ -72,6 +90,9 @@ _SATELLITES_RE: Final = re.compile(
 _RATE_RE: Final = re.compile(r"<tr><td>Rate</td><td>(\d{1,6})</td></tr>")
 _NEXT_RE: Final = re.compile(r"<tr><td>Next</td><td>(-?\d{1,7}) sec</td></tr>")
 _GPS_RE: Final = re.compile(r"<tr><td>GPS</td><td>(on|off)</td></tr>")
+# 4.41a.12.18 has the switch only on the info page ("Position frame" row); boards
+# without GPS have no such line. "Debug GPS: ..." is not matched.
+_INFO_GPS_RE: Final = re.compile(r"<br>GPS: (on|off)<br>")
 
 _QUEUE_RE: Final = re.compile(r'<div id="mcq"((?: [a-z0-9-]{1,12}="[^"<>]{0,24}"\n?){1,40})></div>')
 _ATTR_RE: Final = re.compile(r'data-([a-z0-9]{1,8})="([^"<>]{0,24})"')
@@ -79,16 +100,26 @@ _PRIORITIES: Final = ("crit", "high", "normal", "low", "bg")
 _BACKPRESSURE: Final = {0: "accepted", 1: "slow_down", 2: "refused"}
 
 
-def _number(pattern: re.Pattern[str], body: str, low: float, high: float) -> float | None:
+def _number(
+    pattern: re.Pattern[str], body: str, low: float, high: float, group: int = 1
+) -> float | None:
     if (match := pattern.search(body)) is None:
         return None
-    value = float(match.group(1))
+    # A pattern with alternatives has one group per alternative: take the one that matched.
+    raw = match.group(group) or next(part for part in match.groups() if part)
+    value = float(raw)
     return value if low <= value <= high else None
 
 
-def _integer(pattern: re.Pattern[str], body: str, low: int, high: int) -> int | None:
-    value = _number(pattern, body, low, high)
+def _integer(
+    pattern: re.Pattern[str], body: str, low: int, high: int, group: int = 1
+) -> int | None:
+    value = _number(pattern, body, low, high, group)
     return None if value is None else int(value)
+
+
+def _first[T](*values: T | None) -> T | None:
+    return next((value for value in values if value is not None), None)
 
 
 def _clock(match: re.Match[str] | None) -> datetime | None:
@@ -131,9 +162,12 @@ class NodeInfo:
 
 
 def _server(body: str) -> tuple[str | None, int | None]:
-    if (match := _SERVER_RE.search(body)) is None:
+    if (match := _SERVER_RE.search(body)) is not None:
+        text = match.group(1).strip()
+    elif (match := _GATEWAY_RE.search(body)) is not None:
+        text = (match.group(1) or match.group(2)).strip()
+    else:
         return None, None
-    text = match.group(1).strip()
     for pattern, state in _SERVER_STATES:
         if (state_match := pattern.fullmatch(text)) is not None:
             age = int(state_match.group(1)) if state_match.groups() else None
@@ -165,20 +199,32 @@ def parse_node_info(body: str) -> NodeInfo:
     return NodeInfo(
         uptime_seconds=uptime,
         hardware=hardware.group(1) if hardware else None,
-        frequency_mhz=_number(_FREQUENCY_RE, body, 100, 3000),
-        bandwidth_khz=_integer(_BANDWIDTH_RE, body, 7, 1625),
-        spreading_factor=_integer(_SF_RE, body, 5, 12),
-        coding_rate=_integer(_CR_RE, body, 5, 8),
+        frequency_mhz=_first(
+            _number(_FREQUENCY_RE, body, 100, 3000), _number(_LORA_RE, body, 100, 3000, 1)
+        ),
+        bandwidth_khz=_first(
+            _integer(_BANDWIDTH_RE, body, 7, 1625), _integer(_LORA_RE, body, 7, 1625, 2)
+        ),
+        spreading_factor=_first(_integer(_SF_RE, body, 5, 12), _integer(_LORA_RE, body, 5, 12, 3)),
+        coding_rate=_first(_integer(_CR_RE, body, 5, 8), _integer(_LORA_RE, body, 5, 8, 4)),
         tx_power_dbm=_integer(_POWER_RE, body, -9, 30),
         tx_power_effective_dbm=effective,
         tx_output_watts=watts,
         wifi_rssi=_integer(_WIFI_RSSI_RE, body, -127, 0),
         server=server,
         server_age_seconds=server_age,
-        max_hop_text=_integer(_HOP_TEXT_RE, body, 0, 15),
-        max_hop_pos=_integer(_HOP_POS_RE, body, 0, 15),
+        max_hop_text=_first(
+            _integer(_HOP_TEXT_RE, body, 0, 15), _integer(_HOPS_RE, body, 0, 15, 1)
+        ),
+        max_hop_pos=_first(_integer(_HOP_POS_RE, body, 0, 15), _integer(_HOPS_RE, body, 0, 15, 2)),
         blocked_dropped=_integer(_BLOCKED_RE, body, 0, 10**9),
     )
+
+
+def parse_info_gps(body: str) -> bool | None:
+    """GPS switch from the info page (4.41a.12.18); None if the page has none."""
+    match = _INFO_GPS_RE.search(body)
+    return None if match is None else match.group(1) == "on"
 
 
 @dataclass(frozen=True, slots=True)

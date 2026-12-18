@@ -9,12 +9,13 @@ from aiomeshcom.webpages import (
     NodeInfo,
     RadioStats,
     UpdateStatus,
+    parse_info_gps,
     parse_node_info,
     parse_position_page,
     parse_rxlog_page,
     parse_update_status,
 )
-from tests.lib.node_pages_html import info_page, position_page, rxlog_page
+from tests.lib.node_pages_html import info_page, info_page_4_41a_12, position_page, rxlog_page
 
 
 def test_node_info() -> None:
@@ -34,6 +35,73 @@ def test_node_info() -> None:
         max_hop_pos=2,
         blocked_dropped=0,
     )
+
+
+def test_node_info_4_41a_12() -> None:
+    """4.41a.12.18 rebuilt the info page; every value reads as before."""
+    assert parse_node_info(info_page_4_41a_12()) == NodeInfo(
+        uptime_seconds=2 * 86400 + 3 * 3600 + 28 * 60 + 4,
+        hardware="TBEAM_AXP2101",
+        frequency_mhz=433.175,
+        bandwidth_khz=250,
+        spreading_factor=11,
+        coding_rate=6,
+        tx_power_dbm=20,
+        wifi_rssi=-56,
+        server="connected",
+        server_age_seconds=10,
+        max_hop_text=4,
+        max_hop_pos=2,
+        blocked_dropped=0,
+    )
+
+
+@pytest.mark.parametrize(
+    ("gateway", "state", "age"),
+    [
+        ("on (Internet meshcom.example, connected (last rx 7 s))", "connected", 7),
+        ("on (Hamnet 44.0.0.1, no response for 913 s)", "lost", 913),
+        ("on (Internet meshcom.example, no response yet)", "waiting", None),
+        ("on (Internet, no IP address)", "no_ip", None),
+        ("on (not selected)", "not_selected", None),
+        ("off", "off", None),
+        ("maybe", None, None),
+    ],
+)
+def test_node_info_4_41a_12_gateway(gateway: str, state: str | None, age: int | None) -> None:
+    """The gateway line of the "Mesh and gateway" row."""
+    info = parse_node_info(info_page_4_41a_12(gateway=gateway))
+    assert (info.server, info.server_age_seconds) == (state, age)
+
+
+def test_node_info_4_41a_12_variants() -> None:
+    """Access point, Ethernet, T-Beam 1W power and blocked callsigns."""
+    assert parse_node_info(info_page_4_41a_12(wifi="access point MeshCom-AP")).wifi_rssi is None
+    assert parse_node_info(info_page_4_41a_12(wifi=None, ethernet=True)).wifi_rssi is None
+    tricky = "Net, RSSI 5, power 1 dBm (BSSID 02:00:00:00:00:01), RSSI -71, power 8 dBm"
+    assert parse_node_info(info_page_4_41a_12(wifi=tricky, ethernet=True)).wifi_rssi == -71
+    one_watt = parse_node_info(
+        info_page_4_41a_12(tx_power="20 dBm (effective 18, about 31 dBm / 1.3 W)")
+    )
+    assert (one_watt.tx_power_dbm, one_watt.tx_power_effective_dbm) == (20, 18)
+    assert one_watt.tx_output_watts == 1.3
+    blocked = parse_node_info(info_page_4_41a_12(blocked="QA1ABC-1, QA2DEF (dropped 12)"))
+    assert blocked.blocked_dropped == 12
+
+
+def test_node_info_4_41a_12_never_reads_network_details() -> None:
+    """WLAN name, BSSID and IP addresses are not part of the result."""
+    text = repr(parse_node_info(info_page_4_41a_12()))
+    for detail in ("ExampleNet", "02:00:00", "192.0.2", "meshcom.example"):
+        assert detail not in text
+
+
+def test_info_gps() -> None:
+    """The GPS switch of the 4.41a.12.18 info page, not "Debug GPS"."""
+    assert parse_info_gps(info_page_4_41a_12()) is True
+    assert parse_info_gps(info_page_4_41a_12(gps="off")) is False
+    assert parse_info_gps(info_page_4_41a_12(gps=None)) is None
+    assert parse_info_gps(info_page()) is None
 
 
 @pytest.mark.parametrize(
@@ -147,6 +215,10 @@ def test_position_page() -> None:
     late = parse_position_page(position_page(next_s=-3))
     assert late is not None
     assert late.next_beacon is None
+    # 4.41a.12.18: no GPS row on this page.
+    assert parse_position_page(position_page(gps=None)) == GpsInfo(
+        enabled=None, satellites=10, fix=True, hdop=0, beacon_interval=1800, next_beacon=1275
+    )
 
 
 def test_rxlog_page() -> None:

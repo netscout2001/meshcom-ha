@@ -69,6 +69,7 @@ async def test_weather_and_path_in_stations_tab(
     assert station["humidity"] == 92
     assert station["pressure"] == 1021.4
     assert station["pressure_qfe"] == 958.2
+    assert station["uv_index"] is None
     assert station["weather_time"]
     assert station["path"] == ["TST5-1", "TST6-12"]
 
@@ -100,6 +101,49 @@ async def test_weather_sensors_in_entities_mode(
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert "station_temperature" in keys()
+
+
+async def test_uv_index_of_station(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    hass_storage: dict[str, Any],
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A UV sensor only for a station that sends a UV index; the last value stays."""
+    entry = await _setup(hass, mock_config_entry, **{CONF_STATION_MODE: "entities"})
+    inject(entry, station_position("TST4-12", "40000101"))
+    inject(entry, station_weather())
+    await hass.async_block_till_done()
+    device = _station_devices(hass, entry)["TST4-12"]
+    registry = er.async_get(hass)
+
+    def entities() -> dict[str | None, str]:
+        return {
+            e.translation_key: e.entity_id for e in er.async_entries_for_device(registry, device.id)
+        }
+
+    assert "station_uv_index" not in entities()
+    inject(entry, station_weather(src="TST4-12", uv=0))
+    await hass.async_block_till_done()
+    uv_entity = entities()["station_uv_index"]
+    assert hass.states.get(uv_entity).state == "0.0"  # type: ignore[union-attr]
+    inject(entry, station_weather(src="TST4-12", uv=6.5))
+    await hass.async_block_till_done()
+    assert hass.states.get(uv_entity).state == "6.5"  # type: ignore[union-attr]
+    # A frame without /S= (full frame) keeps the last value.
+    inject(entry, station_weather(src="TST4-12"))
+    await hass.async_block_till_done()
+    assert entry.runtime_data.node.stations["TST4-12"].uv_index == 6.5
+
+    freezer.tick(timedelta(seconds=STATION_SAVE_DELAY + 1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    stored = hass_storage[f"{DOMAIN}.stations.{entry.entry_id}"]["data"]["stations"][0]
+    assert stored["uv_index"] == 6.5
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.runtime_data.node.stations["TST4-12"].uv_index == 6.5
+    assert "station_uv_index" in entities()
 
 
 async def test_weather_of_station_without_device(
@@ -157,6 +201,7 @@ async def test_stored_weather_and_path_validated(
                     "temperature": 300,
                     "humidity": "92",
                     "pressure_qnh": 1021.4,
+                    "uv_index": 16,
                     "weather_time": "not a time",
                     "path": ["TST5-1", "<script>"],
                 },
@@ -173,6 +218,7 @@ async def test_stored_weather_and_path_validated(
     stations = entry.runtime_data.node.stations
     first = stations["TST4-12"]
     assert (first.temperature, first.humidity, first.pressure_qnh) == (None, None, 1021.4)
+    assert first.uv_index is None
     assert first.weather_time is None
     assert first.path == []
     assert stations["TST7-12"].path == []
