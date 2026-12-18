@@ -29,7 +29,7 @@ from aiomeshcom.webapi import (
     parse_mheard_page,
 )
 from tests.lib.mheard_html import Card, card, page
-from tests.lib.node_pages_html import position_page, rxlog_page
+from tests.lib.node_pages_html import info_page_4_41a_12, position_page, rxlog_page
 
 PASSWORD = "Secret-Web-19chars"
 
@@ -71,9 +71,13 @@ class FakeNode:
     #: Update actions received with the X-MC header, and their answer.
     actions: list[str] = field(default_factory=list)
     action_ok: bool = True
+    #: Pages of 4.41a.12.18: the GPS switch only on the info page.
+    pages_4_41a_12: bool = False
 
     def info_page(self) -> str:
         """``/?page=info`` (sub_page_info in web_functions.cpp), padded past 4 KiB."""
+        if self.pages_4_41a_12:
+            return info_page_4_41a_12(gps="off") + "z" * 6000
         return (
             '<div id="content_title"><h1 class="font-bold">Node Information</h1></div>'
             '<table class="table mw-600"><tr><td>Firmware</td><td>Meshcom 4.40a<br>'
@@ -143,7 +147,10 @@ class FakeNode:
             self.requests.append(request.path_qs)
             if not self.authorised(request):
                 return web.Response(text="<h1>Login</h1><form>password</form>")
-            body = position_page() if request.query_string == "page=position" else rxlog_page()
+            if request.query_string == "page=rxlog":
+                body = rxlog_page()
+            else:
+                body = position_page(gps=None if self.pages_4_41a_12 else "on")
             return web.Response(text=body)
         if request.query_string == "page=mheard":
             self.requests.append(request.path_qs)
@@ -782,6 +789,22 @@ async def test_overview_node_pages(
     assert status.radio.rx_percent == 11.4
     assert "/?page=rxlog" in node.requests
     assert status.info is not None
+
+
+async def test_overview_gps_switch_from_info_page(
+    session: aiohttp.ClientSession, server: TestServer, node: FakeNode
+) -> None:
+    """4.41a.12.18: the position page has no GPS row; the info page gives the switch."""
+    status = await client(session, server).get_overview()
+    assert status.gps is not None
+    assert status.gps.enabled is True
+    node.pages_4_41a_12 = True
+    status = await client(session, server).get_overview()
+    assert status.gps is not None
+    assert (status.gps.enabled, status.gps.satellites) == (False, 10)
+    assert status.firmware is not None
+    assert status.info is not None
+    assert status.info.spreading_factor == 11
 
 
 UPDATE_STATUS: dict[str, Any] = {

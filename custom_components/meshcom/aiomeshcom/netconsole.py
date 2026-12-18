@@ -76,6 +76,8 @@ _RISK: Final = {
     "setlat": IDENTITY,
     "setlon": IDENTITY,
     "setalt": IDENTITY,
+    # 4.41a.12.18: how exactly the position goes out (beacon, track, APRS-IS).
+    "posprec": IDENTITY,
     # LoRa settings: wrong values leave the mesh.
     "txpower": RADIO,
     "txfreq": RADIO,

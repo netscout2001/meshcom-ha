@@ -29,7 +29,7 @@ import hmac
 import html
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Final
 from urllib.parse import quote
 
@@ -47,6 +47,7 @@ from .webpages import (
     NodeInfo,
     RadioStats,
     UpdateStatus,
+    parse_info_gps,
     parse_node_info,
     parse_position_page,
     parse_rxlog_page,
@@ -333,7 +334,7 @@ class MeshComWebClient:
             voltage,
             parse_mheard_page(mheard_body) if mheard_body is not None else None,
             info=parse_node_info(info_body) if info_body else None,
-            gps=parse_position_page(position_body) if position_body else None,
+            gps=_gps(position_body, info_body),
             radio=parse_rxlog_page(rxlog_body) if rxlog_body else None,
             update=_update_status(update_body) if update_body else None,
             battery_percent=percent,
@@ -612,6 +613,15 @@ def _parse_json(body: str) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise WebConnectionError("invalid JSON")
     return data
+
+
+def _gps(position_body: str | None, info_body: str | None) -> GpsInfo | None:
+    """GPS values of the position page; the switch from the info page if the
+    position page no longer has it (4.41a.12.18)."""
+    gps = parse_position_page(position_body) if position_body else None
+    if gps is not None and gps.enabled is None and info_body:
+        gps = replace(gps, enabled=parse_info_gps(info_body))
+    return gps
 
 
 def _update_status(body: str) -> UpdateStatus | None:

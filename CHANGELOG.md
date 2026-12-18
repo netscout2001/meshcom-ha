@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.0.0
+
+First stable version. Checked against MeshCom firmware 4.41a.12.18.
+
+### Fixed
+- Firmware 4.41a.12.18 rebuilt the node's info page. Frequency, bandwidth, spreading factor, coding rate, TX power, hop limits, WLAN RSSI, gateway state, blocked frames and the running time would otherwise have stayed empty; both the old and the new layout are read
+- GPS switch: 4.41a.12.18 no longer shows it on the position page; it is now taken from the info page
+
+### Added
+- Discovery: ESP32 nodes with 4.41a.12.18 announce themselves in the network (mDNS `_meshcom._tcp`). Home Assistant offers them for setup with address and callsign filled in. A configured node is not offered again, and an announcement never changes its stored address
+- UV index of other stations (4.41a.12.18, stations with a UV sensor and `--uvtag on`): shown in the panel and as a sensor for watched stations and stations with a device. The sensor appears once a station sent a UV index; the last value stays when a frame leaves it out
+
+### Changed
+- Console tab: `--posprec` (how exactly the position goes out) needs a confirmation like `--setlat` and `--setlon`
+
 ## v0.15.0
 
 ### Changed

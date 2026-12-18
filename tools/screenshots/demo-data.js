@@ -66,6 +66,8 @@
       temperature: weather ? Math.round((2 + rnd() * 8) * 10) / 10 : null,
       humidity: weather ? Math.round(60 + rnd() * 35) : null,
       pressure: weather ? Math.round((1012 + rnd() * 14) * 10) / 10 : null,
+      // No rnd() call: the other values stay as before.
+      uv_index: weather && i % 4 === 0 ? 3.4 : null,
       callsign, last_heard: ago(heard),
       rssi: callsign === mobile ? -60 : Math.round(-90 - rnd() * 37),
       snr: callsign === mobile ? 11 : Math.round(10 - rnd() * 27),

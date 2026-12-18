@@ -223,6 +223,29 @@ def test_telemetry_implausible_values_are_dropped() -> None:
     assert packet.digital_inputs == "0101"  # type: ignore[union-attr]
 
 
+@pytest.mark.parametrize(
+    ("uv", "expected"),
+    [(0, 0.0), (6.04, 6.0), (15, 15.0), (-1, None), (15.1, None), (None, None)],
+)
+def test_telemetry_uv_index(uv: float | None, expected: float | None) -> None:
+    """4.41a.12.18: optional UV index (/S=); 0 is a reading, unlike the other values."""
+    fields: dict[str, object] = {"src_type": "lora", "type": "tele", "src": "TST1-12"}
+    if uv is not None:
+        fields["uv"] = uv
+    packet = parse_datagram(encode(fields))
+    assert packet.uv_index == expected  # type: ignore[union-attr]
+    assert packet.has_sensor_data is (expected is not None)  # type: ignore[union-attr]
+
+
+def test_telemetry_without_qnh() -> None:
+    """4.41a.12.18 leaves out "qnh" while it is unknown."""
+    packet = parse_datagram(
+        encode({"src_type": "lora", "type": "tele", "src": "TST1-12", "qfe": 958.2})
+    )
+    assert packet.pressure_qnh is None  # type: ignore[union-attr]
+    assert packet.pressure_qfe == 958.2  # type: ignore[union-attr]
+
+
 def test_telemetry_bad_digital_inputs() -> None:
     data = encode({"src_type": "lora", "type": "tele", "src": "TST1-12", "din": "x"})
     assert reason(data) == "field_din"

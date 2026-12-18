@@ -18,6 +18,7 @@ from homeassistant.const import (
     PERCENTAGE,
     SIGNAL_STRENGTH_DECIBELS,
     SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+    UV_INDEX,
     EntityCategory,
     UnitOfElectricPotential,
     UnitOfFrequency,
@@ -39,6 +40,7 @@ from .const import (
     STATION_MODE_DATA,
     STATION_MODE_WATCH,
     signal_new_station,
+    signal_station_uv,
     signal_station_weather,
     signal_update,
 )
@@ -329,6 +331,17 @@ STATION_WEATHER_SENSORS: tuple[MeshComStationSensorDescription, ...] = (
     ),
 )
 
+#: Only for stations that sent a UV index (few have the sensor).
+STATION_UV_SENSORS: tuple[MeshComStationSensorDescription, ...] = (
+    MeshComStationSensorDescription(
+        key="station_uv_index",
+        native_unit_of_measurement=UV_INDEX,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        value_fn=lambda station: station.uv_index,
+    ),
+)
+
 
 @dataclass(frozen=True, kw_only=True)
 class MeshComRadioSensorDescription(SensorEntityDescription):
@@ -526,9 +539,10 @@ async def async_setup_entry(
         station = node.stations.get(callsign)
         # Weather sensors only for stations that send weather values.
         weather = STATION_WEATHER_SENSORS if station and station.weather_time else ()
+        uv = STATION_UV_SENSORS if station and station.uv_index is not None else ()
         async_add_entities(
             MeshComStationSensor(node, callsign, description)
-            for description in (*STATION_SENSORS, *weather)
+            for description in (*STATION_SENSORS, *weather, *uv)
         )
 
     @callback
@@ -547,6 +561,18 @@ async def async_setup_entry(
     )
     entry.async_on_unload(
         async_dispatcher_connect(hass, signal_station_weather(entry.entry_id), _add_weather)
+    )
+
+    @callback
+    def _add_uv(callsign: str) -> None:
+        if callsign in entry.runtime_data.stations.tracked:
+            async_add_entities(
+                MeshComStationSensor(node, callsign, description)
+                for description in STATION_UV_SENSORS
+            )
+
+    entry.async_on_unload(
+        async_dispatcher_connect(hass, signal_station_uv(entry.entry_id), _add_uv)
     )
 
     # Sensor entities only for nodes that actually report sensor values.

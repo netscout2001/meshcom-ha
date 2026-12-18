@@ -293,7 +293,16 @@ def _parse_telemetry(obj: dict[str, Any]) -> TelemetryPacket:
         gas=_sensor(obj, "gas", 0, 100_000),
         co2=_sensor(obj, "co2", 0, 100_000),
         digital_inputs=digital_inputs or None,
+        uv_index=_uv_index(obj),
     )
+
+
+def _uv_index(obj: dict[str, Any]) -> float | None:
+    """UV index (APRS /S=, 0..15); unlike the other values 0 is a reading."""
+    if "uv" not in obj:
+        return None
+    number = _number(obj, "uv")
+    return round(number, 1) if 0 <= number <= 15 else None
 
 
 def _destination_kind(destination: str) -> DestinationKind:

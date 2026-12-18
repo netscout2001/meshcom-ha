@@ -44,12 +44,13 @@ rules:
   # Gold
   devices: done
   diagnostics: done
-  discovery:
-    status: exempt
-    comment: The node announces no mDNS service and no other discovery data.
+  discovery: done
   discovery-update-info:
     status: exempt
-    comment: No discovery.
+    comment: >-
+      An announcement is not authenticated; it does not change the address of a
+      configured node (the web login would follow it). Firmware before
+      4.41a.12.18 and nRF52 nodes announce nothing.
   docs-data-update: done
   docs-examples: done
   docs-known-limitations: done

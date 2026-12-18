@@ -59,9 +59,10 @@ station.
 
 ## Supported devices
 
-- MeshCom nodes with firmware **4.40a** (tested) and **4.41a** (checked
-  against its source). Firmware 4.34z to 4.41a have the same web API; older
-  firmware has no web API (UDP still works).
+- MeshCom nodes with firmware **4.40a** (tested), **4.41a** and
+  **4.41a.12.18** (checked against their source). Firmware 4.34z to
+  4.41a.12.18 have the same web API; older firmware has no web API (UDP still
+  works). 4.41a.12.18 rebuilt the node's info page; both layouts are read.
 - **External UDP** works on every node with the "ext UDP" function.
 - **KISS over TCP** needs an ESP32-based node with firmware 4.40a or newer.
   From 4.41a the node accepts a KISS text at most every 10 seconds and within
@@ -94,6 +95,13 @@ itself runs on 2025.6 or newer.
 
 **Settings → Devices & services → Add integration → MeshCom.** First choose
 how Home Assistant reaches the node.
+
+**Discovery:** ESP32 nodes with firmware 4.41a.12.18 or newer announce
+themselves in the network (mDNS `_meshcom._tcp`). Home Assistant then shows
+"MeshCom node found" with the callsign; after confirming, the same steps
+follow as below, with address and callsign filled in. A node that is already
+set up is not offered again, and an announcement never changes the stored
+address of a node (anyone on the network could send one).
 
 ### External UDP (node in the home network)
 
@@ -212,7 +220,9 @@ A station device has position, last heard, battery, hops, and:
 | Heard directly | On while the station is on your node's MHeard list | every 5 minutes, off 3 hours after it left the list |
 
 plus temperature, humidity and air pressure for stations that send weather
-values. RSSI, SNR and "SNR at the station" are recorded as long-term
+values, and the UV index for stations that send one (firmware 4.41a.12.18
+with a UV sensor and `--uvtag on`; the last value stays when a frame leaves it
+out). RSSI, SNR and "SNR at the station" are recorded as long-term
 statistics, so a statistics graph card shows them over time:
 
 ```yaml
@@ -232,7 +242,7 @@ the station sends a packet: heartbeats are not passed on over UDP and KISS,
 so a station heard only by heartbeat gets its SNR from the MHeard list once.
 
 For every station the integration also keeps its weather values (temperature,
-humidity, air pressure QNH and QFE, if the station sends them) and the relays
+humidity, air pressure QNH and QFE, UV index, if the station sends them) and the relays
 of its last packet; the panel shows both.
 
 **Direct neighbours** come from the node's MHeard page (`/?page=mheard`),
@@ -357,7 +367,7 @@ the node's output, without USB or a separate script.
   - passwords and PINs: `--passwd`, `--webpwd`, `--btcode`, `--aprsis pass`
   - access: `--kiss auth off`, `--remotemgmt`, `--rmstrictsecurity`
   - identity and position: `--setcall`, `--setctry`, `--setudpcall`,
-    `--aprswxcall`, `--setname`, `--setlat`, `--setlon`, `--setalt`
+    `--aprswxcall`, `--setname`, `--setlat`, `--setlon`, `--setalt`, `--posprec`
   - LoRa: `--txpower`, `--txfreq`, `--txbw`, `--txsf`, `--txcr`,
     `--setboostedgain`
   - pins: `--gpio`, `--gpiocontrol`, `--setout`, `--setio`, `--relay`,

@@ -176,6 +176,7 @@ def ws_stations(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str
                     "humidity": station.humidity,
                     "pressure": station.pressure_qnh,
                     "pressure_qfe": station.pressure_qfe,
+                    "uv_index": station.uv_index,
                     "weather_time": (
                         station.weather_time.isoformat() if station.weather_time else None
                     ),
