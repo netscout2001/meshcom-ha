@@ -1,0 +1,33 @@
+name: Dependabot auto-merge
+
+# Turns on GitHub's auto-merge for Dependabot updates of the CI actions
+# (patch and minor). GitHub merges the PR only once every required check of
+# the branch protection on main has passed; a red check keeps it open.
+# Major updates and the Python dev dependencies stay manual.
+
+on: pull_request
+
+permissions: {}
+
+jobs:
+  automerge:
+    name: Enable auto-merge
+    runs-on: ubuntu-latest
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]'
+      && github.repository == 'netscout2001/meshcom-ha'
+      && startsWith(github.head_ref, 'dependabot/github_actions/')
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Read the update
+        id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      - name: Enable auto-merge (squash)
+        if: steps.meta.outputs.update-type != 'version-update:semver-major'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --squash "$PR_URL"
