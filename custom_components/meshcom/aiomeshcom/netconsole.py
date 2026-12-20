@@ -47,6 +47,8 @@ _RISK: Final = {
     "setpwd": UNREACHABLE,
     "deepsleep": UNREACHABLE,
     "lowbattsleep on": UNREACHABLE,
+    # 4.41a.12.20 (Heltec V3, RAK4631): no WLAN, Ethernet, display and GPS after the next start.
+    "lowpower on": UNREACHABLE,
     "ota-update": UNREACHABLE,
     "update": UNREACHABLE,
     "autoupdate": UNREACHABLE,

@@ -253,6 +253,19 @@
       },
       "lora_country": {
         "name": "LoRa country"
+      },
+      "firmware_expiry": {
+        "name": "Firmware expiry",
+        "state": {
+          "ok": "OK",
+          "expiring": "Expiring soon",
+          "expired": "Expired"
+        },
+        "state_attributes": {
+          "days_left": {
+            "name": "Days left"
+          }
+        }
       }
     },
     "binary_sensor": {
@@ -547,6 +560,14 @@
     "kiss_auth_off": {
       "title": "KISS interface of {node} without authentication",
       "description": "The node did not ask for a password when Home Assistant connected to its KISS interface. Every device in the network can then connect instead and, with KISS TX on, transmit under your callsign. Set a node password (--passwd) and enable KISS authentication (--kiss auth on), then enter the password in Home Assistant via the integration's Reconfigure option."
+    },
+    "firmware_expiring": {
+      "title": "Firmware of {node} expires soon",
+      "description": "The firmware of the MeshCom node {node} expires in {days} days. After that the node no longer sends or receives (a lock of the firmware since 4.41a.12.20). Update the firmware before, for example with the node's update entity or its web interface."
+    },
+    "firmware_expired": {
+      "title": "Firmware of {node} has expired",
+      "description": "The firmware of the MeshCom node {node} has expired: the node no longer sends or receives. Update the firmware, for example with the node's update entity or its web interface. This notice goes away as soon as the node reports a valid firmware."
     }
   },
   "selector": {

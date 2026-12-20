@@ -85,8 +85,10 @@ def info_page_4_41a_12(
     gps: str | None = "on",
     blocked: str = "none (dropped 0)",
     ethernet: bool = False,
+    fw_age: str | None = None,
 ) -> str:
-    """sub_page_info() of 4.41a.12.18 (web_page_info.cpp): one row per setup
+    """sub_page_info() of 4.41a.12.18 and 4.41a.12.20 (fw_age: the "Firmware age"
+    row and the "Display and power" row of 4.41a.12.20 (web_page_info.cpp): one row per setup
     card, "Label: value<br>" lines. Only the rows around the read values are
     complete; values are invented."""
     position = (
@@ -114,8 +116,12 @@ def info_page_4_41a_12(
         f"<tr><td>Position frame</td><td>{position}Frame: none (no position set)</td></tr>",
         "<tr><td>Groups / messaging</td><td>Groups: 262<br>No MSG All: off<br></td></tr>",
         f"<tr><td>Blocked callsigns</td><td>{blocked}</td></tr>",
+        "<tr><td>Display and power</td><td>Max voltage: 4.24 V<br>Voltage: off<br>"
+        "Low-power relay: off<br></td></tr>",
         "<tr><td>Debug</td><td>Debug: off<br>Debug LoRa: off<br>Debug GPS: on<br></td></tr>",
     ]
+    if fw_age is not None:
+        rows.append(f'<tr id="fwage_tr"><td>Firmware age</td><td><b>{fw_age}</b></td></tr>')
     return (
         subheader("Node Information", clock=' id="mc_clock" data-epoch="1795252899"')
         + '<div id="content_inner">\n<table class="table mw-600">\n'

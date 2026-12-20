@@ -392,6 +392,20 @@ class MeshComInfoSensorDescription(SensorEntityDescription):
     """Describes a value of the node's info page (web API)."""
 
     value_fn: Callable[[NodeInfo], StateValue]
+    attrs_fn: Callable[[NodeInfo], dict[str, Any]] | None = None
+
+
+#: Firmware 4.41a.12.20 stops sending and receiving a year after its build (90
+#: days for development builds). Only the node knows its expiry, and it tells
+#: only from 30 days before: a status, with the days while it shows them.
+FIRMWARE_EXPIRY_SENSOR = MeshComInfoSensorDescription(
+    key="firmware_expiry",
+    device_class=SensorDeviceClass.ENUM,
+    options=["ok", "expiring", "expired"],
+    entity_category=EntityCategory.DIAGNOSTIC,
+    value_fn=lambda info: info.firmware_expiry,
+    attrs_fn=lambda info: {"days_left": info.firmware_days_left},
+)
 
 
 #: T-Beam 1W with firmware 4.41a: the transmit power setting is a ceiling that
@@ -451,6 +465,14 @@ class MeshComInfoSensor(CoordinatorEntity[MeshComWebCoordinator], SensorEntity):
     def native_value(self) -> StateValue:
         """Value of the last read of the info page."""
         return self._value
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Extra values of the same read (firmware expiry: days left)."""
+        data = self.coordinator.data
+        if self.entity_description.attrs_fn is None or data is None or data.info is None:
+            return None
+        return self.entity_description.attrs_fn(data.info)
 
 
 class MeshComRadioSensor(CoordinatorEntity[MeshComWebCoordinator], SensorEntity):
@@ -518,21 +540,7 @@ async def async_setup_entry(
             MeshComRadioSensor(web, node, description) for description in RADIO_SENSORS
         )
 
-    power_1w_added = False
-
-    @callback
-    def _add_power_1w() -> None:
-        nonlocal power_1w_added
-        info = web.data.info if web.data is not None else None
-        if power_1w_added or info is None or info.tx_power_effective_dbm is None:
-            return
-        power_1w_added = True
-        async_add_entities(
-            MeshComInfoSensor(web, node, description) for description in TX_POWER_1W_SENSORS
-        )
-
-    _add_power_1w()
-    entry.async_on_unload(web.async_add_listener(_add_power_1w))
+    _async_add_info_sensors(entry, web, node, async_add_entities)
 
     @callback
     def _add_station(callsign: str) -> None:
@@ -693,3 +701,34 @@ class MeshComStationSensor(MeshComStationEntity, SensorEntity):
         """Value from the station's last packet."""
         station = self.station
         return self.entity_description.value_fn(station) if station else None
+
+
+@callback
+def _async_add_info_sensors(
+    entry: MeshComConfigEntry,
+    web: MeshComWebCoordinator,
+    node: MeshComNode,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Info page sensors, added once the page shows their values: other boards
+    and nodes without web access get no entity that is never available."""
+    added: set[str] = set()
+
+    @callback
+    def _add() -> None:
+        info = web.data.info if web.data is not None else None
+        if info is None:
+            return
+        new: list[MeshComInfoSensorDescription] = []
+        # T-Beam 1W (4.41a) only.
+        if "power_1w" not in added and info.tx_power_effective_dbm is not None:
+            added.add("power_1w")
+            new.extend(TX_POWER_1W_SENSORS)
+        if "expiry" not in added and info.firmware_expiry is not None:
+            added.add("expiry")
+            new.append(FIRMWARE_EXPIRY_SENSOR)
+        if new:
+            async_add_entities(MeshComInfoSensor(web, node, description) for description in new)
+
+    _add()
+    entry.async_on_unload(web.async_add_listener(_add))

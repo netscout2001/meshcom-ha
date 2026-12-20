@@ -81,6 +81,13 @@
       },
       "station_uv_index": {
         "default": "mdi:sun-wireless-outline"
+      },
+      "firmware_expiry": {
+        "default": "mdi:calendar-check",
+        "state": {
+          "expiring": "mdi:calendar-alert",
+          "expired": "mdi:calendar-remove"
+        }
       }
     },
     "switch": {

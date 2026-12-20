@@ -22,6 +22,7 @@ from homeassistant.helpers.typing import ConfigType
 from .activity import ActivityLog
 from .aiomeshcom import DestinationKind, TextMessagePacket
 from .aiomeshcom.webapi import AUTH_HMAC, AUTH_LEGACY, MeshComWebClient, WebApiError
+from .aiomeshcom.webpages import NodeInfo
 from .chat import ChatHistory, conversation_of, is_foreign_group, own_groups
 from .console import ConsoleSession
 from .const import (
@@ -41,6 +42,11 @@ from .const import (
     DEFAULT_NEIGHBOUR_LOST_HOURS,
     DEFAULT_RADIO_STATS,
     DOMAIN,
+    ISSUE_FIRMWARE_EXPIRED,
+    ISSUE_FIRMWARE_EXPIRING,
+    ISSUE_FIRMWARE_EXPIRY,
+    ISSUE_KISS_AUTH_OFF,
+    ISSUE_WEB_DOWNGRADE,
     ISSUE_WEB_LEGACY_LOGIN,
     ISSUE_WEB_PASSWORD_MISSING,
     signal_update,
@@ -269,6 +275,39 @@ async def _async_register_panel_safely(hass: HomeAssistant) -> None:
 
 
 @callback
+def _async_track_firmware_expiry(
+    hass: HomeAssistant, entry: MeshComConfigEntry, info: NodeInfo
+) -> None:
+    """Repair hint while the node's firmware expires soon or has expired."""
+    issue_id = f"{ISSUE_FIRMWARE_EXPIRY}_{entry.entry_id}"
+    if info.firmware_expiry == "expiring":
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=ISSUE_FIRMWARE_EXPIRING,
+            translation_placeholders={
+                "node": entry.title,
+                "days": str(info.firmware_days_left),
+            },
+        )
+    elif info.firmware_expiry == "expired":
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.ERROR,
+            translation_key=ISSUE_FIRMWARE_EXPIRED,
+            translation_placeholders={"node": entry.title},
+        )
+    elif info.firmware_expiry == "ok":
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
+
+
+@callback
 def _async_track_login_method(
     hass: HomeAssistant, entry: MeshComConfigEntry, client: MeshComWebClient
 ) -> None:
@@ -320,6 +359,8 @@ def _async_start_web(
             if web.data.mheard is not None and web.data.fetched != applied[0]:
                 applied[0] = web.data.fetched
                 node.apply_mheard(web.data.mheard, read=web.data.fetched)
+            if web.data.info is not None:
+                _async_track_firmware_expiry(hass, entry, web.data.info)
         _async_track_login_method(hass, entry, client)
 
     entry.async_on_unload(web.async_add_listener(_apply_web_settings))
@@ -444,6 +485,15 @@ async def async_remove_entry(hass: HomeAssistant, entry: MeshComConfigEntry) -> 
     await ActivityLog(hass, entry.entry_id).async_remove()
     await ReadState(hass, entry.entry_id).async_remove()
     await RemoteManager(hass, entry, entry.data[CONF_CALLSIGN], _no_send).async_remove()
+    # Repair hints of this node would otherwise stay after it is gone.
+    for issue in (
+        ISSUE_WEB_PASSWORD_MISSING,
+        ISSUE_WEB_LEGACY_LOGIN,
+        ISSUE_WEB_DOWNGRADE,
+        ISSUE_FIRMWARE_EXPIRY,
+        ISSUE_KISS_AUTH_OFF,
+    ):
+        ir.async_delete_issue(hass, DOMAIN, f"{issue}_{entry.entry_id}")
 
 
 async def _no_send(_destination: str, _text: str, _context: Context | None) -> None:

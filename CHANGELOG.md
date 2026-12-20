@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.0.1
+
+Checked against MeshCom firmware 4.41a.12.20.
+
+### Added
+- Firmware expiry: firmware 4.41a.12.20 stops sending and receiving one year after its build (90 days for development builds) and tells from 30 days before. A status sensor (`ok`, `expiring`, `expired`, days left as an attribute) and a repair hint while the firmware expires soon or has expired
+
+### Changed
+- Console tab: `--lowpower on` (4.41a.12.20, Heltec V3 and RAK4631) needs a confirmation: after the next start the node has no WLAN or Ethernet and is cut from Home Assistant
+
+### Fixed
+- Repair hints of a node are removed together with the node
+
 ## v1.0.0
 
 First stable version. Checked against MeshCom firmware 4.41a.12.18.
