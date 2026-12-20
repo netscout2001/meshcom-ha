@@ -60,6 +60,13 @@ _WIFI_RSSI_RE: Final = re.compile(
 )
 _HOP_TEXT_RE: Final = re.compile(r"max_hop_text: (\d{1,2})<br>")
 _HOP_POS_RE: Final = re.compile(r"max_hop_pos: (\d{1,2})<br>")
+# 4.41a.12.20: a row only when the firmware expires within 30 days or has
+# expired; the node then stops sending and receiving.
+_FW_AGE_RE: Final = re.compile(
+    r'<tr id="fwage_tr"><td>Firmware age</td><td><b>'
+    r"FW (?:(expired)|expires in (\d{1,2}) d) - update</b></td></tr>"
+)
+_INFO_PAGE_RE: Final = re.compile(r"<tr><td>Firmware</td><td>Meshcom ")
 _HOPS_RE: Final = re.compile(r"<br>Max Hop: text (\d{1,2}), position (\d{1,2})<br>")
 _BLOCKED_RE: Final = re.compile(
     r"<tr><td>Blocked call(?:s|signs)</td><td>[^<]{0,400} \(dropped (\d{1,9})\)</td></tr>"
@@ -159,6 +166,22 @@ class NodeInfo:
     max_hop_pos: int | None = None
     #: Frames dropped from blocked callsigns since the start.
     blocked_dropped: int | None = None
+    #: Firmware age (4.41a.12.20): "ok", "expiring" (fewer than 30 days left) or
+    #: "expired" (no more sending or receiving). Firmware without the expiry
+    #: shows no row and counts as "ok".
+    firmware_expiry: str | None = None
+    #: Days left as the node reports them, only while it shows the warning.
+    firmware_days_left: int | None = None
+
+
+def _firmware_expiry(body: str) -> tuple[str | None, int | None]:
+    if _INFO_PAGE_RE.search(body) is None:
+        return None, None
+    if (match := _FW_AGE_RE.search(body)) is None:
+        return "ok", None
+    if match.group(1):
+        return "expired", 0
+    return "expiring", int(match.group(2))
 
 
 def _server(body: str) -> tuple[str | None, int | None]:
@@ -196,6 +219,7 @@ def parse_node_info(body: str) -> NodeInfo:
     hardware = _HARDWARE_RE.search(body)
     server, server_age = _server(body)
     effective, watts = _power_1w(body)
+    firmware_expiry, firmware_days_left = _firmware_expiry(body)
     return NodeInfo(
         uptime_seconds=uptime,
         hardware=hardware.group(1) if hardware else None,
@@ -218,6 +242,8 @@ def parse_node_info(body: str) -> NodeInfo:
         ),
         max_hop_pos=_first(_integer(_HOP_POS_RE, body, 0, 15), _integer(_HOPS_RE, body, 0, 15, 2)),
         blocked_dropped=_integer(_BLOCKED_RE, body, 0, 10**9),
+        firmware_expiry=firmware_expiry,
+        firmware_days_left=firmware_days_left,
     )
 
 

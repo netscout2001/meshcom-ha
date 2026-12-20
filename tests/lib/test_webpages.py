@@ -34,6 +34,7 @@ def test_node_info() -> None:
         max_hop_text=4,
         max_hop_pos=2,
         blocked_dropped=0,
+        firmware_expiry="ok",
     )
 
 
@@ -53,6 +54,7 @@ def test_node_info_4_41a_12() -> None:
         max_hop_text=4,
         max_hop_pos=2,
         blocked_dropped=0,
+        firmware_expiry="ok",
     )
 
 
@@ -94,6 +96,28 @@ def test_node_info_4_41a_12_never_reads_network_details() -> None:
     text = repr(parse_node_info(info_page_4_41a_12()))
     for detail in ("ExampleNet", "02:00:00", "192.0.2", "meshcom.example"):
         assert detail not in text
+
+
+@pytest.mark.parametrize(
+    ("fw_age", "state", "days"),
+    [
+        (None, "ok", None),
+        ("FW expires in 29 d - update", "expiring", 29),
+        ("FW expires in 0 d - update", "expiring", 0),
+        ("FW expired - update", "expired", 0),
+        ("FW expires soon", "ok", None),
+    ],
+)
+def test_firmware_expiry(fw_age: str | None, state: str, days: int | None) -> None:
+    """4.41a.12.20: the "Firmware age" row; firmware without it counts as ok."""
+    info = parse_node_info(info_page_4_41a_12(fw_age=fw_age))
+    assert (info.firmware_expiry, info.firmware_days_left) == (state, days)
+
+
+def test_firmware_expiry_needs_the_info_page() -> None:
+    """Older firmware: ok; a page that is not the info page: no statement."""
+    assert parse_node_info(info_page()).firmware_expiry == "ok"
+    assert parse_node_info("<html>login</html>").firmware_expiry is None
 
 
 def test_info_gps() -> None:

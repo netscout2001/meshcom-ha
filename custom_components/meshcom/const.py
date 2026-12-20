@@ -81,6 +81,10 @@ ATTR_MESSAGE: Final = "message"
 ISSUE_WEB_PASSWORD_MISSING: Final = "web_password_missing"  # noqa: S105  # issue id, not a secret
 ISSUE_WEB_LEGACY_LOGIN: Final = "web_legacy_login"
 ISSUE_WEB_DOWNGRADE: Final = "web_downgrade"
+#: Firmware 4.41a.12.20 expires soon / has expired (translation keys of one issue).
+ISSUE_FIRMWARE_EXPIRY: Final = "firmware_expiry"
+ISSUE_FIRMWARE_EXPIRING: Final = "firmware_expiring"
+ISSUE_FIRMWARE_EXPIRED: Final = "firmware_expired"
 #: Login method of the node's web API, pinned once the secure login was used.
 CONF_WEB_AUTH: Final = "web_auth"
 

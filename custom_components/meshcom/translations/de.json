@@ -253,6 +253,19 @@
       },
       "lora_country": {
         "name": "LoRa-Land"
+      },
+      "firmware_expiry": {
+        "name": "Firmware-Ablauf",
+        "state": {
+          "ok": "OK",
+          "expiring": "Läuft bald ab",
+          "expired": "Abgelaufen"
+        },
+        "state_attributes": {
+          "days_left": {
+            "name": "Verbleibende Tage"
+          }
+        }
       }
     },
     "binary_sensor": {
@@ -547,6 +560,14 @@
     "kiss_auth_off": {
       "title": "KISS-Schnittstelle von {node} ohne Authentifizierung",
       "description": "Der Node hat beim Verbinden mit seiner KISS-Schnittstelle kein Passwort verlangt. Dann kann sich jedes Gerät im Netz an Stelle von Home Assistant verbinden und mit KISS TX unter deinem Rufzeichen senden. Setze am Node ein Passwort (--passwd), schalte die KISS-Authentifizierung ein (--kiss auth on) und trage das Passwort in Home Assistant über „Neu konfigurieren“ der Integration ein."
+    },
+    "firmware_expiring": {
+      "title": "Firmware von {node} läuft bald ab",
+      "description": "Die Firmware des MeshCom-Nodes {node} läuft in {days} Tagen ab. Danach sendet und empfängt der Node nichts mehr (Sperre der Firmware ab 4.41a.12.20). Aktualisiere die Firmware vorher, z. B. über die Update-Entität des Nodes oder die Weboberfläche."
+    },
+    "firmware_expired": {
+      "title": "Firmware von {node} ist abgelaufen",
+      "description": "Die Firmware des MeshCom-Nodes {node} ist abgelaufen: Der Node sendet und empfängt nichts mehr. Aktualisiere die Firmware, z. B. über die Update-Entität des Nodes oder die Weboberfläche. Der Hinweis verschwindet, sobald der Node wieder eine gültige Firmware meldet."
     }
   },
   "selector": {
