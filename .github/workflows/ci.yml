@@ -86,6 +86,34 @@ jobs:
           pytest tests/integration -o addopts="" -o asyncio_mode=auto
           --cov --cov-config=tests/integration/.coveragerc
 
+  integration-newest:
+    # Finds deprecated calls and breaking changes early. Always the newest
+    # Home Assistant with a test package, so a new release may turn it red
+    # without a change here; it is not a required check.
+    name: Integration – newest Home Assistant
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Install
+        run: |
+          pip install pytest-homeassistant-custom-component hypothesis
+          pip install -e .
+          # The test package does not pin this one; take Home Assistant's version.
+          ha=$(python -c "import homeassistant, os; print(os.path.dirname(homeassistant.__file__))")
+          pip install -c "${ha}/package_constraints.txt" habluetooth
+          python -c "from homeassistant.const import __version__; print('Home Assistant', __version__)"
+
+      - name: Tests
+        run: pytest tests/integration -o addopts="" -o asyncio_mode=auto
+
   hassfest:
     name: Hassfest
     runs-on: ubuntu-latest
