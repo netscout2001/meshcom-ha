@@ -766,6 +766,9 @@ pytest tests/integration -o addopts="" -o asyncio_mode=auto \
 mypy --config-file tests/integration/mypy.ini custom_components/meshcom tests/integration
 ```
 
+CI also runs the integration tests on the newest Home Assistant that has a test
+package. That check is not required for a merge; it shows deprecated calls early.
+
 A new version in `manifest.json` together with a section in `CHANGELOG.md`
 creates the release when it reaches `main`.
 
