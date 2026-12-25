@@ -11,6 +11,7 @@ import pytest
 from homeassistant.auth.models import User
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.meshcom.aiomeshcom.webapi import MHeardEntry, NodeStatus
@@ -40,6 +41,20 @@ NODE_ID = callsign_node_id("QX1YZ-12")
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
     """Enable loading the custom integration."""
+
+
+@pytest.fixture(autouse=True)
+def no_deprecated_calls(caplog: pytest.LogCaptureFixture) -> Generator[None]:
+    """Home Assistant reports no deprecated use of its API by the integration."""
+    yield
+    reports = [
+        record.getMessage()
+        for when in ("setup", "call")
+        for record in caplog.get_records(when)
+        if "custom integration 'meshcom'" in record.getMessage()
+        or "was used from meshcom" in record.getMessage()
+    ]
+    assert not reports
 
 
 @pytest.fixture(autouse=True)
@@ -301,6 +316,23 @@ async def init_integration(
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
     return mock_config_entry
+
+
+def own_device(hass: HomeAssistant, entry: MockConfigEntry) -> dr.DeviceEntry:
+    """The registry device of the own node."""
+    return device_by_identifier(hass, entry, f"{NODE_ID:06x}")
+
+
+def device_by_identifier(
+    hass: HomeAssistant, entry: MockConfigEntry, identifier: str
+) -> dr.DeviceEntry:
+    """The entry's device with this identifier."""
+    (device,) = (
+        device
+        for device in dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+        if (DOMAIN, identifier) in device.identifiers
+    )
+    return device
 
 
 def inject(entry: MockConfigEntry, data: bytes, host: str = NODE_HOST) -> None:

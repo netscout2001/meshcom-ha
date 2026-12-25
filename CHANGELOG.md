@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.0.3
+
+Checked against the reissued MeshCom firmware 4.41a.12.24 (same version number, new content since 25 December 2026): nothing to adapt.
+
+### Fixed
+- Home Assistant warnings about functions that are going to be removed:
+  - Devices of stations and remote-managed nodes are linked to the own node by registry id (`via_device` stops working in Home Assistant 2027.8)
+  - Position trackers use the new place of `TrackerEntity` (the old one goes in Home Assistant 2027.6)
+  - Device triggers no longer read `DeviceEntry.config_entries` (stops working in Home Assistant 2027.10)
+  - Changing the password or the address of a node reloads it without the warning about the update listener
+- The integration starts on Home Assistant 2025.6 to 2025.8 again; a constant it imported exists only since 2025.9
+
 ## v1.0.2
 
 Checked against MeshCom firmware 4.41a.12.24 (display and flasher changes only) and tested on a node with it.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from datetime import timedelta
+from unittest.mock import patch
 
 import pytest
 from homeassistant import config_entries
@@ -438,12 +439,19 @@ async def test_reauth(
     assert CONF_PASSWORD not in init_integration.data
 
     web_client.error = None
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_PASSWORD: PASSWORD}
-    )
+    before = init_integration.runtime_data
+    schedule = hass.config_entries.async_schedule_reload
+    with patch.object(hass.config_entries, "async_schedule_reload", wraps=schedule) as reload:
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_PASSWORD: PASSWORD}
+        )
+        await hass.async_block_till_done()
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reauth_successful"
     assert init_integration.data[CONF_PASSWORD] == PASSWORD
+    reload.assert_called_once_with(init_integration.entry_id)
+    assert init_integration.runtime_data is not before
+    assert web_client.passwords[-1] == PASSWORD
 
 
 async def test_reconfigure_set_and_remove_password(
@@ -469,6 +477,7 @@ async def test_reconfigure_set_and_remove_password(
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["reason"] == "reconfigure_successful"
     assert CONF_PASSWORD not in init_integration.data
+    await hass.async_block_till_done()
 
 
 # --- diagnostics ----------------------------------------------------------
@@ -613,6 +622,7 @@ async def test_reconfigure_pins_after_update(
     )
     assert result["reason"] == "reconfigure_successful"
     assert init_integration.data[CONF_WEB_AUTH] == "hmac"
+    await hass.async_block_till_done()
 
 
 async def test_polling_pauses_while_node_away(

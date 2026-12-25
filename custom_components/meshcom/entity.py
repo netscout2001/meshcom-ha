@@ -8,7 +8,8 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import Entity
 
-from .const import DOMAIN, signal_station, signal_update
+from .const import signal_station, signal_update
+from .device import node_identifier
 from .node import MeshComNode, StationInfo
 from .sender import allowed_users, async_check_send_permission
 from .stations import station_device_info
@@ -17,7 +18,7 @@ from .stations import station_device_info
 def node_device_info(node: MeshComNode) -> DeviceInfo:
     """Device of the own node. Identified by the node id, not by callsign or IP."""
     return DeviceInfo(
-        identifiers={(DOMAIN, f"{node.node_id:06x}")},
+        identifiers={node_identifier(node.node_id)},
         name=f"MeshCom {node.callsign}",
         manufacturer="MeshCom",
         model="MeshCom node",

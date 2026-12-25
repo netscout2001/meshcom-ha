@@ -130,6 +130,8 @@ class MeshComNode:
         self.entry_id = entry_id
         self.callsign = callsign
         self.node_id = node_id
+        #: Registry id of the own device, set before the platforms start.
+        self.device_id: str | None = None
         self.last_packet: datetime | None = None
         #: "Active" turns off after this time without packets (option).
         self.active_timeout = active_timeout

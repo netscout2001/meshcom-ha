@@ -32,25 +32,27 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .aiomeshcom.rm import LED_MODES, TOGGLES
 from .const import DOMAIN, signal_remote
+from .device import linked_device_info
 from .entity import async_require_admin
 
 if TYPE_CHECKING:
     from . import MeshComConfigEntry
+    from .node import MeshComNode
     from .remote import RemoteManager, RemoteNode
 
 #: Range used until the node reported its own (status "p=cur/min/max").
 DEFAULT_TX_RANGE = (0, 30)
 
 
-def remote_device_info(own_node_id: int, callsign: str, version: str | None) -> DeviceInfo:
+def remote_device_info(node: MeshComNode, callsign: str, version: str | None) -> DeviceInfo:
     """Device of a remote-managed node, linked to the own node."""
-    return DeviceInfo(
-        identifiers={(DOMAIN, f"{own_node_id:06x}_rm_{callsign}")},
+    return linked_device_info(
+        node,
+        identifiers={(DOMAIN, f"{node.node_id:06x}_rm_{callsign}")},
         name=f"MeshCom {callsign} (RM)",
         manufacturer="MeshCom",
         model="Remote-managed node",
         sw_version=version,
-        via_device=(DOMAIN, f"{own_node_id:06x}"),
     )
 
 
@@ -63,11 +65,11 @@ class RemoteEntity(Entity):
     def __init__(self, entry: MeshComConfigEntry, remote: RemoteNode, key: str) -> None:
         self._entry = entry
         self.remote = remote
-        node_id = entry.runtime_data.node.node_id
-        self._attr_unique_id = f"{node_id:06x}_rm_{remote.callsign}_{key}"
+        node = entry.runtime_data.node
+        self._attr_unique_id = f"{node.node_id:06x}_rm_{remote.callsign}_{key}"
         self._attr_translation_key = f"rm_{key}"
         self._attr_device_info = remote_device_info(
-            node_id, remote.callsign, remote.status.version if remote.status else None
+            node, remote.callsign, remote.status.version if remote.status else None
         )
 
     @property

@@ -422,6 +422,7 @@ async def test_options_flow(
         "radio_stats": False,
         "neighbour_lost_hours": 6,
     }
+    await hass.async_block_till_done()
 
 
 # --- logbook -------------------------------------------------------------------

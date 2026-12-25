@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
@@ -25,8 +26,10 @@ from custom_components.meshcom.const import (
     DOMAIN,
     STATION_SAVE_DELAY,
 )
+from custom_components.meshcom.device import linked_device_info
+from custom_components.meshcom.node import MeshComNode
 
-from .conftest import NODE_ID, datagram, inject
+from .conftest import NODE_ID, datagram, inject, own_device
 
 HEARD = "sensor.meshcom_qx1yz_12_stations_heard_24_h"
 
@@ -137,9 +140,7 @@ async def test_entities_mode_creates_devices(
     assert list(devices) == ["QB0AAA-12"]
     device = devices["QB0AAA-12"]
     assert device.name == "QB0AAA-12"
-    own = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, f"{NODE_ID:06x}")})
-    assert own is not None
-    assert device.via_device_id == own.id
+    assert device.via_device_id == own_device(hass, entry).id
 
     entities = {
         e.translation_key: e.entity_id
@@ -267,6 +268,40 @@ async def test_data_update_does_not_reload(
     assert entry.runtime_data is runtime
 
 
+@pytest.mark.parametrize("by_id", [True, False])
+def test_device_link(hass: HomeAssistant, by_id: bool) -> None:
+    """Newer Home Assistant links by registry id, older by identifier."""
+    node = MeshComNode(hass, "entry", "QX1YZ-12", NODE_ID)
+    node.device_id = "abc"
+    with (
+        patch("custom_components.meshcom.device.VIA_DEVICE_BY_ID", by_id),
+        patch("custom_components.meshcom.device.DeviceInfo") as info,
+    ):
+        linked_device_info(node, name="x")
+    if by_id:
+        info.assert_called_once_with(name="x", via_device_id="abc")
+    else:
+        info.assert_called_once_with(name="x", via_device=(DOMAIN, f"{NODE_ID:06x}"))
+
+
+async def test_stations_linked_after_restart(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """Restored stations are linked although their platform may start first."""
+    entry = await _setup(hass, mock_config_entry, **{CONF_STATION_MODE: "entities"})
+    inject(entry, station_position("QB0AAA-12", "40000101"))
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    registry = dr.async_get(hass)
+    for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
+        registry.async_remove_device(device.id)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    station = _station_devices(hass, entry)["QB0AAA-12"]
+    assert station.via_device_id == own_device(hass, entry).id
+
+
 async def test_remove_device(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
@@ -277,9 +312,7 @@ async def test_remove_device(
     entry = await _setup(hass, mock_config_entry, **{CONF_STATION_MODE: "entities"})
     inject(entry, station_position("QB0AAA-12", "40000101"))
     await hass.async_block_till_done()
-    registry = dr.async_get(hass)
-    own = registry.async_get_device(identifiers={(DOMAIN, f"{NODE_ID:06x}")})
-    assert own is not None
+    own = own_device(hass, entry)
     station = _station_devices(hass, entry)["QB0AAA-12"]
     client = await hass_ws_client(hass)
 

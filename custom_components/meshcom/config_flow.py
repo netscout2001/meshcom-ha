@@ -18,6 +18,7 @@ from typing import Any
 import voluptuous as vol
 from homeassistant.config_entries import (
     ConfigEntry,
+    ConfigEntryState,
     ConfigFlow,
     ConfigFlowResult,
     ConfigSubentryFlow,
@@ -355,7 +356,13 @@ class MeshComConfigFlow(ConfigFlow, domain=DOMAIN):
         node_id = callsign_node_id(callsign)
         self._found = (callsign, node_id)
         await self.async_set_unique_id(f"{node_id:06x}")
-        self._abort_if_unique_id_configured(updates={CONF_HOST: self._host})
+        # The update listener reloads a loaded entry when its address changed;
+        # an entry that waits for its next setup attempt has no listener.
+        known = self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, f"{node_id:06x}")
+        self._abort_if_unique_id_configured(
+            updates={CONF_HOST: self._host},
+            reload_on_update=known is None or known.state is not ConfigEntryState.LOADED,
+        )
         # The same node may already be set up through KISS.
         self._async_abort_entries_match({CONF_CALLSIGN: callsign})
         return await self.async_step_web()
@@ -381,6 +388,20 @@ class MeshComConfigFlow(ConfigFlow, domain=DOMAIN):
                 return self.async_create_entry(title=callsign, data=data)
         return self.async_show_form(step_id="web", data_schema=_PASSWORD_SCHEMA, errors=errors)
 
+    @callback
+    def _async_save_and_reload(
+        self, entry: ConfigEntry, data: dict[str, Any], reason: str
+    ) -> ConfigFlowResult:
+        """Store the data, reload the entry and end the flow.
+
+        Home Assistant warns about ``async_update_reload_and_abort`` for
+        entries with an update listener. Ours ignores password changes, so
+        there is one reload.
+        """
+        self.hass.config_entries.async_update_entry(entry, data=data)
+        self.hass.config_entries.async_schedule_reload(entry.entry_id)
+        return self.async_abort(reason=reason)
+
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
         """The node rejected the stored web password."""
         return await self.async_step_reauth_confirm()
@@ -403,7 +424,7 @@ class MeshComConfigFlow(ConfigFlow, domain=DOMAIN):
             if not errors and _is_kiss(entry):
                 errors, data = await _async_check_kiss_password(entry, user_input, data)
             if not errors:
-                return self.async_update_reload_and_abort(entry, data=data)
+                return self._async_save_and_reload(entry, data, "reauth_successful")
         return self.async_show_form(
             step_id="reauth_confirm",
             data_schema=_password_schema(entry),
@@ -431,7 +452,7 @@ class MeshComConfigFlow(ConfigFlow, domain=DOMAIN):
             elif not errors:
                 errors, data = _with_node_password(user_input, data)
             if not errors:
-                return self.async_update_reload_and_abort(entry, data=data)
+                return self._async_save_and_reload(entry, data, "reconfigure_successful")
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=_reconfigure_schema(entry),

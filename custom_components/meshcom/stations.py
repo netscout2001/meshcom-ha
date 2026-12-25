@@ -45,6 +45,7 @@ from .const import (
     STATION_STORE_VERSION,
     signal_new_station,
 )
+from .device import linked_device_info
 from .node import MeshComNode, StationInfo
 
 _LOGGER = logging.getLogger(__name__)
@@ -72,12 +73,12 @@ def station_identifier(node_id: int, callsign: str) -> tuple[str, str]:
 
 def station_device_info(node: MeshComNode, callsign: str) -> DeviceInfo:
     """Device of a station heard by ``node``."""
-    return DeviceInfo(
+    return linked_device_info(
+        node,
         identifiers={station_identifier(node.node_id, callsign)},
         name=callsign,
         manufacturer="MeshCom",
         model="MeshCom station",
-        via_device=(DOMAIN, f"{node.node_id:06x}"),
     )
 
 

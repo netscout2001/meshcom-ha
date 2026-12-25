@@ -26,6 +26,7 @@ from homeassistant.helpers.trigger import TriggerActionType, TriggerInfo
 from homeassistant.helpers.typing import ConfigType
 
 from .const import (
+    CONF_NODE_ID,
     DOMAIN,
     EVENT_DELIVERY,
     EVENT_MESSAGE,
@@ -33,6 +34,7 @@ from .const import (
     EVENT_NEIGHBOUR_LOST,
     EVENT_STATION_NEW,
 )
+from .device import node_identifier
 
 #: Trigger type -> (event, event data filters). Several filters: any matches.
 TRIGGERS: Final[dict[str, tuple[str, tuple[dict[str, Any], ...]]]] = {
@@ -64,13 +66,10 @@ def _node_entry_id(hass: HomeAssistant, device_id: str) -> str | None:
     device = dr.async_get(hass).async_get(device_id)
     if device is None:
         return None
-    for domain, identifier in device.identifiers:
-        if domain != DOMAIN or "_" in identifier:
-            continue
-        for entry_id in device.config_entries:
-            entry = hass.config_entries.async_get_entry(entry_id)
-            if entry is not None and entry.domain == DOMAIN:
-                return entry_id
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        node_id = entry.data.get(CONF_NODE_ID)
+        if isinstance(node_id, int) and node_identifier(node_id) in device.identifiers:
+            return entry.entry_id
     return None
 
 

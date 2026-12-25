@@ -52,6 +52,7 @@ from .const import (
     signal_update,
 )
 from .coordinator import MeshComWebCoordinator
+from .device import async_register_node_device
 from .hub import UdpHub, async_acquire_hub, async_release_hub
 from .kiss_link import KissLink
 from .migration import async_migrate_entry as _async_migrate_entry
@@ -226,6 +227,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: MeshComConfigEntry) -> b
     # "already been setup". The panel is optional; a failure must not stop
     # the node.
     await _async_register_panel_safely(hass)
+    async_register_node_device(hass, entry, node)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     if kiss is not None:
         kiss.async_start()
@@ -413,10 +415,11 @@ async def _async_first_web_contact(
 
 async def _async_options_updated(hass: HomeAssistant, entry: MeshComConfigEntry) -> None:
     """Reload when the options change (station mode, groups, ...)."""
-    # Data updates (pinning the login method) need no reload; added or
-    # removed remote nodes do.
+    # Most data updates need no reload (pinning the login method) or bring
+    # their own (password); a new address, added or removed remote nodes do.
     if (
         dict(entry.options) != entry.runtime_data.options
+        or entry.data[CONF_HOST] != entry.runtime_data.host
         or frozenset(entry.subentries) != entry.runtime_data.subentries
     ):
         hass.config_entries.async_schedule_reload(entry.entry_id)

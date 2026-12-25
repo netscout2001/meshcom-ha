@@ -272,6 +272,7 @@ async def test_reconfigure_node_password(
     flow = await entry.start_reconfigure_flow(hass)
     flow = await hass.config_entries.flow.async_configure(flow["flow_id"], {})
     assert CONF_NODE_PASSWORD not in entry.data
+    await hass.async_block_till_done()
 
 
 async def test_websocket_stops_after_demotion(

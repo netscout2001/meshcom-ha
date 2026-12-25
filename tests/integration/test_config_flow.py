@@ -142,11 +142,7 @@ async def test_already_configured_host(
     assert result["reason"] == "already_configured"
 
 
-async def test_already_configured_node_new_address(
-    hass: HomeAssistant, mock_config_entry: MockConfigEntry
-) -> None:
-    """The same node under a new address updates the existing entry."""
-    mock_config_entry.add_to_hass(hass)
+async def _find_node_at(hass: HomeAssistant, host: str) -> config_entries.ConfigFlowResult:
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
@@ -154,12 +150,50 @@ async def test_already_configured_node_new_address(
         result["flow_id"], {"next_step_id": "udp"}
     )
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_HOST: "192.168.1.20", CONF_LISTEN_PORT: 1799}
+        result["flow_id"], {CONF_HOST: host, CONF_LISTEN_PORT: 1799}
     )
     hub = await _hub(hass)
-    hub.handle_datagram(OWN_POSITION, "192.168.1.20")
+    hub.handle_datagram(OWN_POSITION, host)
     await hass.async_block_till_done()
-    result = await hass.config_entries.flow.async_configure(result["flow_id"])
+    return await hass.config_entries.flow.async_configure(result["flow_id"])
+
+
+async def test_already_configured_node_new_address(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """The same node under a new address updates the existing entry."""
+    mock_config_entry.add_to_hass(hass)
+    result = await _find_node_at(hass, "192.168.1.20")
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
     assert mock_config_entry.data[CONF_HOST] == "192.168.1.20"
+
+
+async def test_new_address_reloads_running_entry(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    """A running entry listens at the new address after one reload."""
+    schedule = hass.config_entries.async_schedule_reload
+    with patch.object(hass.config_entries, "async_schedule_reload", wraps=schedule) as reload:
+        result = await _find_node_at(hass, "192.168.1.20")
+        await hass.async_block_till_done()
+    assert result["reason"] == "already_configured"
+    reload.assert_called_once_with(init_integration.entry_id)
+    assert init_integration.runtime_data.host == "192.168.1.20"
+
+
+async def test_new_address_retries_waiting_entry(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """An entry whose setup failed is set up at once with the new address."""
+    mock_config_entry.add_to_hass(hass)
+    with patch.object(UdpHub, "async_start", side_effect=OSError):
+        await hass.config_entries.async_setup(mock_config_entry.entry_id)
+        await hass.async_block_till_done()
+    state: config_entries.ConfigEntryState = mock_config_entry.state
+    assert state is config_entries.ConfigEntryState.SETUP_RETRY
+    result = await _find_node_at(hass, "192.168.1.20")
+    await hass.async_block_till_done()
+    assert result["reason"] == "already_configured"
+    assert mock_config_entry.state is config_entries.ConfigEntryState.LOADED
+    assert mock_config_entry.runtime_data.host == "192.168.1.20"
