@@ -542,6 +542,9 @@ async def test_upgrade_pins_secure_login(
     await _refresh(hass, mock_config_entry)
     assert hass.states.get(NO_MSG_ALL).state == STATE_UNAVAILABLE  # type: ignore[union-attr]
     issue_id = f"{ISSUE_WEB_DOWNGRADE}_{mock_config_entry.entry_id}"
+    # Once can be the Safeboot system during a firmware update: no hint yet.
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+    await _refresh(hass, mock_config_entry)
     issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
     assert issue is not None
     assert issue.severity is ir.IssueSeverity.ERROR
@@ -551,6 +554,11 @@ async def test_upgrade_pins_secure_login(
 
     # Secure login back: the error goes away.
     web_client.method = "hmac"
+    await _refresh(hass, mock_config_entry)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+
+    # The count starts over.
+    web_client.method = "legacy"
     await _refresh(hass, mock_config_entry)
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
 

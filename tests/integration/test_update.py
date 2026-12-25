@@ -21,7 +21,11 @@ from homeassistant.exceptions import HomeAssistantError, Unauthorized
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.meshcom.aiomeshcom.webapi import WebAuthError, WebConnectionError
+from custom_components.meshcom.aiomeshcom.webapi import (
+    WebAuthError,
+    WebConnectionError,
+    WebDowngradeError,
+)
 from custom_components.meshcom.aiomeshcom.webpages import UpdateStatus
 
 from .conftest import FakeWebClient
@@ -158,6 +162,31 @@ async def test_install(
     assert state.state == STATE_OFF
     assert state.attributes[ATTR_INSTALLED_VERSION] == "v4.40a.11.20"
     assert state.attributes[ATTR_IN_PROGRESS] is False
+
+
+@pytest.mark.parametrize("answer", [WebDowngradeError("secure login not offered"), None])
+async def test_install_through_safeboot(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    web_client: FakeWebClient,
+    answer: Exception | None,
+) -> None:
+    """While it installs, the Safeboot web server answers without the login or status."""
+    await _setup(hass, mock_config_entry, web_client)
+    web_client.update_script = [
+        replace(STATUS, staged="v4.40a.11.20"),
+        WebConnectionError("restarting"),
+        answer,
+        answer,
+        WebConnectionError("restarting"),
+        replace(STATUS, running="v4.40a.11.20", newer=False, staged=None),
+    ]
+    await _install(hass)
+    await hass.async_block_till_done()
+    state = hass.states.get(ENTITY)
+    assert state is not None
+    assert state.state == STATE_OFF
+    assert state.attributes[ATTR_INSTALLED_VERSION] == "v4.40a.11.20"
 
 
 async def test_install_already_staged(

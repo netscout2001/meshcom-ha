@@ -6,7 +6,7 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
@@ -33,6 +33,10 @@ _LOGGER = logging.getLogger(__name__)
 #: The node runs a single-threaded web server that shares the SPI bus with
 #: the radio; poll rarely (security concept C-20).
 WEB_POLL_INTERVAL = timedelta(minutes=5)
+
+
+#: Polls in a row without the secure login until the repair hint appears.
+DOWNGRADE_POLLS: Final = 2
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,6 +88,8 @@ class MeshComWebCoordinator(DataUpdateCoordinator[WebData]):
         #: True while polling pauses because the node is away.
         self.paused = False
         self._force = False
+        #: Polls in a row without the secure login the node offered before.
+        self._downgrades = 0
 
     async def async_refresh_now(self) -> None:
         """Poll regardless of the node's activity (first contact at startup)."""
@@ -115,6 +121,14 @@ class MeshComWebCoordinator(DataUpdateCoordinator[WebData]):
         except WebDowngradeError as err:
             # The node used the secure login before and now offers only the
             # plain-text one: firmware downgrade or someone impersonating it.
+            # A node that installs firmware looks the same for a minute (its
+            # Safeboot system has its own web server), so the hint waits for
+            # the second poll. The password is not sent in either case.
+            self._downgrades += 1
+            if self._downgrades < DOWNGRADE_POLLS:
+                raise UpdateFailed(
+                    translation_domain=DOMAIN, translation_key="web_unavailable"
+                ) from err
             ir.async_create_issue(
                 self.hass,
                 DOMAIN,
@@ -129,6 +143,7 @@ class MeshComWebCoordinator(DataUpdateCoordinator[WebData]):
             raise UpdateFailed(
                 translation_domain=DOMAIN, translation_key="web_unavailable"
             ) from err
+        self._downgrades = 0
         ir.async_delete_issue(self.hass, DOMAIN, self._downgrade_issue_id)
         return WebData(
             no_msg_all=status.no_msg_all,
