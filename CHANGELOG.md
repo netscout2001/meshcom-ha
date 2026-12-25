@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.0.2
+
+Checked against MeshCom firmware 4.41a.12.24 (display and flasher changes only) and tested on a node with it.
+
+### Fixed
+- Firmware update from Home Assistant: the update ended with "The node's web interface cannot be reached" although the node installed the firmware. While it installs, the node's Safeboot system answers with its own web page, which has no secure login; Home Assistant now keeps waiting for the new firmware
+- The error "The node no longer offers the secure web login" no longer appears because of a firmware update: the repair hint comes only when the login is missing in two polls in a row. The password is not sent in either case
+- Home Assistant warning about the deprecated `device_registry.async_get_device` (stops working in Home Assistant 2027.8)
+
 ## v1.0.1
 
 Checked against MeshCom firmware 4.41a.12.20.

@@ -131,7 +131,16 @@ def ws_node_status(hass: HomeAssistant, connection: ActiveConnection, msg: dict[
 def _node_entities(hass: HomeAssistant, entry: Any) -> list[dict[str, str]]:
     """Entities of the own node shown on the "Nodes" tab (no compose controls)."""
     node = entry.runtime_data.node
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, f"{node.node_id:06x}")})
+    # Among the devices of this entry: identifiers are unique only there.
+    identifier = (DOMAIN, f"{node.node_id:06x}")
+    device = next(
+        (
+            item
+            for item in dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+            if identifier in item.identifiers
+        ),
+        None,
+    )
     if device is None:  # pragma: no cover - created with the first entity
         return []
     entities = [

@@ -59,9 +59,9 @@ station.
 
 ## Supported devices
 
-- MeshCom nodes with firmware **4.40a** (tested), **4.41a**, **4.41a.12.18**
-  and **4.41a.12.20** (checked against their source). Firmware 4.34z to
-  4.41a.12.20 have the same web API; older firmware has no web API (UDP still
+- MeshCom nodes with firmware **4.40a** (tested), **4.41a**, **4.41a.12.18**,
+  **4.41a.12.20** and **4.41a.12.24** (checked against their source; 4.41a.12.24
+  also tested on a node). Firmware 4.34z to 4.41a.12.24 have the same web API; older firmware has no web API (UDP still
   works). 4.41a.12.18 rebuilt the node's info page; both layouts are read.
 - **External UDP** works on every node with the "ext UDP" function.
 - **KISS over TCP** needs an ESP32-based node with firmware 4.40a or newer.

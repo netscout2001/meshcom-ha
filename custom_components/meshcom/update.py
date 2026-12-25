@@ -26,6 +26,8 @@ from .aiomeshcom.webapi import (
     WebApiError,
     WebAuthError,
     WebConnectionError,
+    WebDowngradeError,
+    WebThrottledError,
 )
 from .aiomeshcom.webpages import UpdateStatus
 from .const import DOMAIN
@@ -249,10 +251,14 @@ class MeshComFirmwareUpdate(CoordinatorEntity[MeshComWebCoordinator], UpdateEnti
             await asyncio.sleep(RESTART_POLL)
             try:
                 current = await client.get_update_status()
-            except WebConnectionError:
-                restarted = True  # unreachable while it installs and restarts
+            except (WebConnectionError, WebDowngradeError, WebThrottledError):
+                # Unreachable while it installs and restarts. In between the
+                # Safeboot system answers with its own page: it knows no
+                # secure login (nothing secret was sent to it).
+                restarted = True
                 continue
             if current is None:
+                restarted = True  # Safeboot of a node without a password
                 continue
             if current.running == target:
                 return

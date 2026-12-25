@@ -69,7 +69,7 @@ class FakeWebClient:
         #: Built-in firmware update; None: firmware without it.
         self.update: UpdateStatus | None = None
         #: Answers of get_update_status in order (the last one repeats).
-        self.update_script: list[UpdateStatus | Exception] = []
+        self.update_script: list[UpdateStatus | Exception | None] = []
         self.action_results: dict[str, bool] = {"updinstall": True, "updapply": True}
         self.open = False
         self.error: WebApiError | None = None
