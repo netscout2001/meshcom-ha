@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from unittest.mock import patch
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_HOST
@@ -338,8 +339,9 @@ async def test_migrate_kiss_unique_id(hass: HomeAssistant) -> None:
         },
     )
     entry.add_to_hass(hass)
-    await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
+    with patch("custom_components.meshcom.kiss_link.KissLink.async_start"):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
     assert entry.minor_version == 2
     assert entry.unique_id == f"{callsign_node_id(call):06x}"
 

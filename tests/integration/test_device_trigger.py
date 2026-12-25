@@ -25,7 +25,7 @@ from custom_components.meshcom.const import (
 )
 from custom_components.meshcom.stations import station_identifier
 
-from .conftest import NODE_ID
+from .conftest import NODE_ID, own_device
 
 ALL_TYPES = {
     "message_received",
@@ -40,9 +40,8 @@ ALL_TYPES = {
 
 
 def _node_device(hass: HomeAssistant) -> dr.DeviceEntry:
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, f"{NODE_ID:06x}")})
-    assert device is not None
-    return device
+    (entry,) = hass.config_entries.async_entries(DOMAIN)
+    return own_device(hass, entry)
 
 
 async def _automation(hass: HomeAssistant, device_id: str, trigger_type: str) -> None:

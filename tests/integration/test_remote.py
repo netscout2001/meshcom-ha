@@ -17,7 +17,6 @@ from homeassistant.const import CONF_HOST, CONF_PASSWORD, STATE_OFF, STATE_ON, S
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError, Unauthorized
-from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -30,7 +29,14 @@ from custom_components.meshcom.const import (
 )
 from custom_components.meshcom.hub import UdpHub
 
-from .conftest import NODE_HOST, NODE_ID, datagram, inject
+from .conftest import (
+    NODE_HOST,
+    NODE_ID,
+    datagram,
+    device_by_identifier,
+    inject,
+    own_device,
+)
 
 OWN = "QX1YZ-12"
 REMOTE = "QX2AB-1"
@@ -153,11 +159,8 @@ async def test_status_sync_and_switch(
     entry = init_integration
     gps = _entity(hass, "switch", "gps")
     assert _state(hass, gps) == STATE_UNKNOWN
-    device = dr.async_get(hass).async_get_device(
-        identifiers={(DOMAIN, f"{NODE_ID:06x}_rm_{REMOTE}")}
-    )
-    assert device is not None
-    assert device.via_device_id is not None
+    device = device_by_identifier(hass, entry, f"{NODE_ID:06x}_rm_{REMOTE}")
+    assert device.via_device_id == own_device(hass, entry).id
 
     task = hass.async_create_task(
         hass.services.async_call(

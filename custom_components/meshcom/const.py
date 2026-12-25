@@ -75,6 +75,8 @@ PENDING_ACK_TIMEOUT: Final = timedelta(minutes=30)
 MAX_PENDING_ACKS: Final = 100
 
 SERVICE_SEND_MESSAGE: Final = "send_message"
+#: homeassistant.const has it only from 2025.9.
+ATTR_CONFIG_ENTRY_ID: Final = "config_entry_id"
 ATTR_DESTINATION: Final = "destination"
 ATTR_MESSAGE: Final = "message"
 

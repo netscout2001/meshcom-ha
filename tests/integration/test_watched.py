@@ -172,3 +172,4 @@ async def test_options_flow_watch_list(
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert init_integration.options[CONF_WATCHED_STATIONS] == ["QB0AAA-12", "QB0DDD-12"]
+    await hass.async_block_till_done()

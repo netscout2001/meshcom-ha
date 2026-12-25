@@ -6,12 +6,17 @@ from typing import TYPE_CHECKING
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import ATTR_CONFIG_ENTRY_ID
 from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
-from .const import ATTR_DESTINATION, ATTR_MESSAGE, DOMAIN, SERVICE_SEND_MESSAGE
+from .const import (
+    ATTR_CONFIG_ENTRY_ID,
+    ATTR_DESTINATION,
+    ATTR_MESSAGE,
+    DOMAIN,
+    SERVICE_SEND_MESSAGE,
+)
 from .sender import async_send_text
 
 if TYPE_CHECKING:

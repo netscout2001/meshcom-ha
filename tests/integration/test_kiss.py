@@ -492,6 +492,7 @@ async def test_reauth_kiss_password(
     assert result["reason"] == "reauth_successful"
     assert entry.data[CONF_KISS_PASSWORD] == "neu-geheim"
     assert entry.data[CONF_PASSWORD] == "web"
+    await hass.async_block_till_done()
 
 
 async def test_reconfigure_removes_kiss_password(
@@ -502,6 +503,7 @@ async def test_reconfigure_removes_kiss_password(
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["reason"] == "reconfigure_successful"
     assert CONF_KISS_PASSWORD not in entry.data
+    await hass.async_block_till_done()
 
 
 async def test_diagnostics(
