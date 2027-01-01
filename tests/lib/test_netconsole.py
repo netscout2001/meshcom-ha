@@ -247,6 +247,11 @@ def test_clean_line() -> None:
         ("--txfreq 433.175", RADIO),
         ("--txsf 11", RADIO),
         ("--setboostedgain on", RADIO),
+        ("--radioosc xtal", RADIO),
+        ("--radioosc TCXO22", RADIO),
+        ("--radioosc  tcxo", RADIO),
+        ("--radioosc auto", RADIO),
+        ("--radioosc", None),  # only a report
         ("--gpio 5 on", HARDWARE),
         ("--gpiocontrol on", HARDWARE),
         ("--relay off", HARDWARE),
