@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+Checked against MeshCom firmware 4.42a and running on a node with it.
+
+### Changed
+- Console tab: `--radioosc` with a value (4.42a, EoRa-S3-400TB) needs a confirmation: it switches the radio oscillator until the next restart
+
 ## v1.0.3
 
 Checked against the reissued MeshCom firmware 4.41a.12.24 (same version number, new content since 25 December 2026): nothing to adapt.

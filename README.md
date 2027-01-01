@@ -60,8 +60,8 @@ station.
 ## Supported devices
 
 - MeshCom nodes with firmware **4.40a** (tested), **4.41a**, **4.41a.12.18**,
-  **4.41a.12.20** and **4.41a.12.24** (checked against their source; 4.41a.12.24
-  also tested on a node). Firmware 4.34z to 4.41a.12.24 have the same web API; older firmware has no web API (UDP still
+  **4.41a.12.20**, **4.41a.12.24** and **4.42a** (checked against their source;
+  4.41a.12.24 and 4.42a also run on a node). Firmware 4.34z to 4.42a have the same web API; older firmware has no web API (UDP still
   works). 4.41a.12.18 rebuilt the node's info page; both layouts are read.
 - **External UDP** works on every node with the "ext UDP" function.
 - **KISS over TCP** needs an ESP32-based node with firmware 4.40a or newer.
@@ -371,7 +371,7 @@ the node's output, without USB or a separate script.
   - identity and position: `--setcall`, `--setctry`, `--setudpcall`,
     `--aprswxcall`, `--setname`, `--setlat`, `--setlon`, `--setalt`, `--posprec`
   - LoRa: `--txpower`, `--txfreq`, `--txbw`, `--txsf`, `--txcr`,
-    `--setboostedgain`
+    `--setboostedgain`, `--radioosc` with a value
   - pins: `--gpio`, `--gpiocontrol`, `--setout`, `--setio`, `--relay`,
     `--button gpio`, `--onewire gpio`, `--analog gpio`, `--softser rxpin`/`txpin`,
     `--windpin`, `--beep pin`, `--beep led`

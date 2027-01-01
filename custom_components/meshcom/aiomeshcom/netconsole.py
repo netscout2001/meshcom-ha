@@ -87,6 +87,11 @@ _RISK: Final = {
     "txsf": RADIO,
     "txcr": RADIO,
     "setboostedgain": RADIO,
+    # 4.42a (EoRa-S3-400TB): radio oscillator until the next restart; without a value a report.
+    "radioosc xtal": RADIO,
+    "radioosc tcxo": RADIO,
+    "radioosc tcxo22": RADIO,
+    "radioosc auto": RADIO,
     # Pins and what is wired to them (relays, sensors, buttons).
     "gpio": HARDWARE,
     "gpiocontrol": HARDWARE,
